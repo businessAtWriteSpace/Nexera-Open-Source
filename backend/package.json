@@ -12,6 +12,7 @@
     "db:migrate:public-user-ids": "node scripts/migrateTenantPublicUserIds.js",
     "db:migrate:public-client-ids": "node scripts/migrateApplicationClientIds.js",
     "db:migrate:public-session-role-ids": "node scripts/migratePublicSessionAndRoleIds.js",
+    "db:migrate:billing-autopay": "node scripts/migrateBillingAutopay.js",
     "db:migrate:keynivo:test": "node scripts/migrateKeynivoTest.js",
     "db:migrate:keynivo:prod": "node scripts/migrateKeynivoProduction.js",
     "db:schema": "node dbSchema.js",

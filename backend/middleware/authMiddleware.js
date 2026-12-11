@@ -4,6 +4,7 @@ const { updateSessionLastUsed } = require("../services/authService");
 const { verifyAccessToken } = require("../services/tokenService");
 const { recordUsageEvent } = require("../services/usageEventService");
 const { isSandboxDatabase } = require("../utils/databaseEnvironment");
+const { canRecoverOverdueBilling } = require("../utils/billingRecovery");
 
 function getBillingProfileSelectSql() {
   return isSandboxDatabase()
@@ -15,7 +16,7 @@ function getBillingProfileJoinSql() {
   return isSandboxDatabase() ? "" : "LEFT JOIN TenantBillingProfiles tb ON tb.tenant_id = s.tenant_id";
 }
 
-async function authMiddleware(req, res, next) {
+async function authenticate(req, res, next, allowBillingRecovery = false) {
   const token = req.cookies?.[COOKIE_NAMES.access];
 
   if (!token) {
@@ -58,6 +59,7 @@ async function authMiddleware(req, res, next) {
     }
 
     const session = sessions[0];
+    const billingRecoveryOnly = allowBillingRecovery && canRecoverOverdueBilling(session);
     if (decoded.tenantRoleId != null && String(decoded.tenantRoleId) !== String(session.tenant_role_id || "")) {
       return res.status(401).json({ error: "Session is no longer active." });
     }
@@ -90,15 +92,15 @@ async function authMiddleware(req, res, next) {
       return res.status(403).json({ error: "This tenant account is not active." });
     }
 
-    if (session.tenant_service_status === "stopped") {
+    if (!billingRecoveryOnly && session.tenant_service_status === "stopped") {
       return res.status(402).json({ error: "This tenant service is temporarily suspended." });
     }
 
-    if (session.tenant_service_status && session.tenant_service_status !== "active") {
+    if (!billingRecoveryOnly && session.tenant_service_status && session.tenant_service_status !== "active") {
       return res.status(403).json({ error: "This tenant service is not active." });
     }
 
-    if (session.billing_status && session.billing_status !== "active") {
+    if (!billingRecoveryOnly && session.billing_status && session.billing_status !== "active") {
       return res.status(402).json({
         error:
           session.billing_service_stop_reason === "overdue_invoice"
@@ -140,6 +142,7 @@ async function authMiddleware(req, res, next) {
       sessionId: session.session_id,
       publicSessionId: session.public_session_id || null,
       roleCode: session.role_code || decoded.roleCode || null,
+      billingRecoveryOnly,
     };
 
     const usageTenantId = session.tenant_id || decoded.tenantId || null;
@@ -175,4 +178,20 @@ async function authMiddleware(req, res, next) {
   }
 }
 
+function authMiddleware(req, res, next) {
+  return authenticate(req, res, next);
+}
+
+function authDeveloperConsole(req, res, next) {
+  const invoiceRead = req.method === "GET" && /^\/billing\/invoices(?:\/[1-9]\d*)?$/.test(req.path);
+  const invoicePayment = req.method === "POST" && /^\/billing\/invoices\/[1-9]\d*\/payment\/(order|verify)$/.test(req.path);
+  return authenticate(req, res, next, invoiceRead || invoicePayment);
+}
+
+function authWithBillingRecovery(req, res, next) {
+  return authenticate(req, res, next, true);
+}
+
 module.exports = authMiddleware;
+module.exports.authDeveloperConsole = authDeveloperConsole;
+module.exports.authWithBillingRecovery = authWithBillingRecovery;

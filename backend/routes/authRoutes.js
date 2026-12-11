@@ -293,9 +293,9 @@ v1PublicAuthRouter.post(
   (req, res, next) => verifyChangeEmailOtpForRole(req, res, next, "tenant_user")
 );
 v1PublicAuthRouter.post("/tokens/refresh", authLimiter, refresh);
-v1PublicAuthRouter.post("/sessions/logout", authMiddleware, logout);
+v1PublicAuthRouter.post("/sessions/logout", authMiddleware.authWithBillingRecovery, logout);
 v1PublicAuthRouter.post("/sessions/logout-all", authMiddleware, logoutAll);
-v1PublicAuthRouter.get("/users/me", authMiddleware, me);
+v1PublicAuthRouter.get("/users/me", authMiddleware.authWithBillingRecovery, me);
 v1PublicAuthRouter.post(
   "/users/password/change",
   authLimiter,

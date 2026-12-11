@@ -124,13 +124,13 @@ async function withMockPool(handler, fn) {
   }
 }
 
-async function runAuthMiddleware({ token, sessionRow }) {
-  const req = createReq(token);
+async function runAuthMiddleware({ token, request = {}, middleware = authMiddleware }) {
+  const req = Object.assign(createReq(token), request);
   const res = createRes();
   let nextCalled = false;
   let nextError = null;
 
-  await authMiddleware(req, res, (error) => {
+  await middleware(req, res, (error) => {
     nextCalled = true;
     nextError = error || null;
   });
@@ -180,6 +180,92 @@ test("protected session middleware fails closed for tenant and billing stop stat
       assert.equal(result.nextCalled, false);
       assert.equal(result.res.statusCode, expectedStatus);
       assert.match(result.res.body.error, new RegExp(expectedMessage, "i"));
+    }
+  });
+});
+
+test("overdue billing recovery requires the active developer's own console session", async () => {
+  const signingKey = createSigningKey();
+  const token = createAccessToken(signingKey, {
+    payload: {
+      role: "developer",
+      user_id: 3,
+      app_id: null,
+      tenant_role_id: null,
+      role_code: null,
+    },
+  });
+  const owner = createSessionRow({
+    user_role: "developer",
+    user_id: 3,
+    app_id: null,
+    tenant_role_id: null,
+    app_status: null,
+    app_setup_status: null,
+    app_service_status: null,
+    tenant_service_status: "stopped",
+    tenant_service_stop_reason: "billing",
+    billing_status: "suspended",
+    billing_service_stop_reason: "overdue_invoice",
+  });
+  let sessionRow = owner;
+  const consoleRequest = (method, path) => runAuthMiddleware({
+    token,
+    request: { method, path },
+    middleware: authMiddleware.authDeveloperConsole,
+  });
+
+  await withMockPool(async (sql, params) => {
+    if (sql.includes("FROM SigningKeys") && sql.includes("WHERE kid = ?")) {
+      return params[0] === signingKey.kid ? [[signingKey]] : [[]];
+    }
+    if (sql.includes("FROM Sessions s")) return [[sessionRow]];
+    return [{ affectedRows: 1 }];
+  }, async () => {
+    for (const [method, path] of [
+      ["GET", "/billing/invoices"],
+      ["GET", "/billing/invoices/7"],
+      ["POST", "/billing/invoices/7/payment/order"],
+      ["POST", "/billing/invoices/7/payment/verify"],
+    ]) {
+      const result = await consoleRequest(method, path);
+      assert.equal(result.nextCalled, true, path);
+      assert.equal(result.req.auth.billingRecoveryOnly, true);
+      assert.equal(result.req.auth.tenantId, 3);
+    }
+
+    for (const [method, path] of [
+      ["GET", "/billing/summary"],
+      ["GET", "/billing/autopay"],
+      ["POST", "/billing/restore"],
+      ["DELETE", "/billing/invoices/7"],
+      ["POST", "/applications/2/billing/invoices/7/payment/order"],
+      ["GET", "/profile"],
+    ]) {
+      const result = await consoleRequest(method, path);
+      assert.equal(result.nextCalled, false, path);
+      assert.equal(result.res.statusCode, 402);
+    }
+
+    const sessionStatus = await runAuthMiddleware({ token, middleware: authMiddleware.authWithBillingRecovery });
+    assert.equal(sessionStatus.req.auth.billingRecoveryOnly, true);
+    const standardAuth = await runAuthMiddleware({ token });
+    assert.equal(standardAuth.res.statusCode, 402);
+
+    for (const [changes, status] of [
+      [{ tenant_account_status: "suspended" }, 403],
+      [{ tenant_service_stop_reason: "admin" }, 402],
+      [{ billing_service_stop_reason: "other" }, 402],
+      [{ user_id: 8 }, 402],
+      [{ user_role: "tenant_user" }, 402],
+      [{ app_id: 42 }, 402],
+      [{ status: "revoked" }, 401],
+      [{ expires_at: new Date(0) }, 401],
+    ]) {
+      sessionRow = { ...owner, ...changes };
+      const result = await consoleRequest("GET", "/billing/invoices");
+      assert.equal(result.nextCalled, false, JSON.stringify(changes));
+      assert.equal(result.res.statusCode, status);
     }
   });
 });

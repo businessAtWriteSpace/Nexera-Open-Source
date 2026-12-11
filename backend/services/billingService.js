@@ -9,6 +9,7 @@ const {
   revokeAllForTenant,
 } = require("./refreshTokenService");
 const { recordOperationalEvent } = require("./operationsService");
+const { TEST_AUTOPAY_INVOICE_PREFIX } = require("../utils/billingAutopayEnvironment");
 const { emitRevocationEvent } = require("./revocationService");
 
 const BILLING_USAGE_AGGREGATION_MAX_BATCHES = Number(process.env.BILLING_USAGE_AGGREGATION_MAX_BATCHES || 200);
@@ -153,9 +154,10 @@ async function getTenantOutstandingInvoiceAmount(tenantId, conn = pool) {
     `SELECT COALESCE(SUM(outstanding_amount_inr), 0) AS outstanding_amount_inr
      FROM TenantInvoices
      WHERE tenant_id = ?
+       AND invoice_number NOT LIKE ?
        AND invoice_status NOT IN ('paid','cancelled')
        AND outstanding_amount_inr > 0`,
-    [tenantId]
+    [tenantId, TEST_AUTOPAY_INVOICE_PREFIX + "%"]
   );
 
   return Number(rows[0]?.outstanding_amount_inr || 0);
@@ -279,9 +281,9 @@ async function listTenantInvoices(tenantId) {
             razorpay_order_id, razorpay_payment_id, payment_attempted_at, payment_error, pricing_snapshot_json,
             created_at, updated_at
      FROM TenantInvoices
-     WHERE tenant_id = ?
+     WHERE tenant_id = ? AND invoice_number NOT LIKE ?
      ORDER BY billing_year DESC, billing_month DESC, created_at DESC`,
-    [tenantId]
+    [tenantId, TEST_AUTOPAY_INVOICE_PREFIX + "%"]
   );
 
   return rows;
@@ -295,9 +297,9 @@ async function getTenantInvoice(tenantId, tenantInvoiceId) {
             razorpay_order_id, razorpay_payment_id, payment_attempted_at, payment_error, pricing_snapshot_json,
             created_at, updated_at
      FROM TenantInvoices
-     WHERE tenant_id = ? AND tenant_invoice_id = ?
+     WHERE tenant_id = ? AND tenant_invoice_id = ? AND invoice_number NOT LIKE ?
      LIMIT 1`,
-    [tenantId, tenantInvoiceId]
+    [tenantId, tenantInvoiceId, TEST_AUTOPAY_INVOICE_PREFIX + "%"]
   );
 
   if (!rows[0]) {
@@ -717,48 +719,60 @@ async function syncTenantBillingState(tenantId) {
 
 async function stopTenantServiceForOverdueInvoices({ tenantId, reason = "overdue_invoice" }) {
   const stoppedAt = new Date();
-  const [tenantRows] = await pool.execute(
-    `SELECT tenant_id, service_status, service_stop_reason
-     FROM Tenants
-     WHERE tenant_id = ?
-     LIMIT 1`,
-    [tenantId]
-  );
-  const [appsToStop] = await pool.execute(
-    `SELECT app_id, name, service_status, service_stop_reason
-     FROM Applications
-     WHERE tenant_id = ?
-       AND status = 'active'
-       AND service_status <> 'stopped'`,
-    [tenantId]
-  );
+  const conn = await pool.getConnection();
+  let previousTenant;
+  let appsToStop;
+  try {
+    await conn.beginTransaction();
+    const [[profile]] = await conn.execute(
+      "SELECT billing_status, service_stop_reason FROM TenantBillingProfiles WHERE tenant_id = ? FOR UPDATE",
+      [tenantId]
+    );
+    [[previousTenant]] = await conn.execute(
+      "SELECT service_status, service_stop_reason FROM Tenants WHERE tenant_id = ? FOR UPDATE",
+      [tenantId]
+    );
+    const [[overdue]] = await conn.execute(
+      `SELECT tenant_invoice_id FROM TenantInvoices
+       WHERE tenant_id = ? AND invoice_number NOT LIKE ? AND invoice_status IN ('issued','overdue')
+         AND outstanding_amount_inr > 0 AND due_at < NOW()
+       LIMIT 1 FOR UPDATE`,
+      [tenantId, TEST_AUTOPAY_INVOICE_PREFIX + "%"]
+    );
+    const alreadyStopped = previousTenant?.service_status === "stopped";
+    const separatelySuspended = profile?.billing_status === "suspended" && profile.service_stop_reason !== reason;
+    if (!previousTenant || alreadyStopped || separatelySuspended || !overdue) {
+      await conn.commit();
+      return { stoppedAt: null, reason, stoppedApplications: 0 };
+    }
 
-  await pool.execute(
-    `UPDATE TenantBillingProfiles
-     SET billing_status = 'suspended',
-         service_stopped_at = ?,
-         service_stop_reason = ?
-     WHERE tenant_id = ?`,
-    [stoppedAt, reason, tenantId]
-  );
-
-  await pool.execute(
-    `UPDATE Tenants
-     SET service_status = 'stopped',
-         service_stopped_at = ?,
-         service_stop_reason = 'billing'
-     WHERE tenant_id = ?`,
-    [stoppedAt, tenantId]
-  );
-
-  await pool.execute(
-    `UPDATE Applications
-     SET service_status = 'stopped',
-         service_stopped_at = ?,
-         service_stop_reason = ?
-     WHERE tenant_id = ? AND status = 'active'`,
-    [stoppedAt, reason, tenantId]
-  );
+    [appsToStop] = await conn.execute(
+      `SELECT app_id, name, service_status, service_stop_reason FROM Applications
+       WHERE tenant_id = ? AND status = 'active' AND service_status <> 'stopped' FOR UPDATE`,
+      [tenantId]
+    );
+    await conn.execute(
+      `UPDATE TenantBillingProfiles SET billing_status = 'suspended', service_stopped_at = ?, service_stop_reason = ?
+       WHERE tenant_id = ?`,
+      [stoppedAt, reason, tenantId]
+    );
+    await conn.execute(
+      `UPDATE Tenants SET service_status = 'stopped', service_stopped_at = ?, service_stop_reason = 'billing'
+       WHERE tenant_id = ?`,
+      [stoppedAt, tenantId]
+    );
+    await conn.execute(
+      `UPDATE Applications SET service_status = 'stopped', service_stopped_at = ?, service_stop_reason = ?
+       WHERE tenant_id = ? AND status = 'active' AND service_status <> 'stopped'`,
+      [stoppedAt, reason, tenantId]
+    );
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
 
   await revokeAllForTenant({
     tenantId,
@@ -767,20 +781,17 @@ async function stopTenantServiceForOverdueInvoices({ tenantId, reason = "overdue
     meta: { stoppedAt: stoppedAt.toISOString() },
   });
 
-  const previousTenant = tenantRows[0] || null;
-  if (!previousTenant || previousTenant.service_status !== "stopped") {
-    await emitRevocationEvent({
-      tenantId,
-      eventType: "tenant_service_stopped",
-      reasonCode: "billing_stop",
-      reasonDetail: reason,
-      meta: {
-        previousServiceStatus: previousTenant?.service_status || null,
-        previousServiceStopReason: previousTenant?.service_stop_reason || null,
-      },
-      occurredAt: stoppedAt,
-    });
-  }
+  await emitRevocationEvent({
+    tenantId,
+    eventType: "tenant_service_stopped",
+    reasonCode: "billing_stop",
+    reasonDetail: reason,
+    meta: {
+      previousServiceStatus: previousTenant.service_status,
+      previousServiceStopReason: previousTenant.service_stop_reason,
+    },
+    occurredAt: stoppedAt,
+  });
 
   await emitRevocationEvent({
     tenantId,
@@ -871,9 +882,11 @@ async function runBillingMaintenance() {
     `SELECT tenant_id
      FROM TenantInvoices
      WHERE invoice_status IN ('issued','overdue')
+       AND invoice_number NOT LIKE ?
        AND outstanding_amount_inr > 0
        AND due_at < NOW()
-     GROUP BY tenant_id`
+     GROUP BY tenant_id`,
+    [TEST_AUTOPAY_INVOICE_PREFIX + "%"]
   );
 
   for (const row of overdueInvoices) {
@@ -887,14 +900,15 @@ async function runBillingMaintenance() {
       `UPDATE TenantInvoices
        SET invoice_status = 'overdue'
        WHERE tenant_id = ?
+         AND invoice_number NOT LIKE ?
          AND invoice_status IN ('issued','overdue')
          AND outstanding_amount_inr > 0
          AND due_at < NOW()`,
-      [row.tenant_id]
+      [row.tenant_id, TEST_AUTOPAY_INVOICE_PREFIX + "%"]
     );
     if (config.suspendOnOverdue) {
-      await stopTenantServiceForOverdueInvoices({ tenantId: row.tenant_id, reason: "overdue_invoice" });
-      results.servicesStopped += 1;
+      const stopped = await stopTenantServiceForOverdueInvoices({ tenantId: row.tenant_id, reason: "overdue_invoice" });
+      results.servicesStopped += Number(Boolean(stopped.stoppedAt));
     }
   }
 
