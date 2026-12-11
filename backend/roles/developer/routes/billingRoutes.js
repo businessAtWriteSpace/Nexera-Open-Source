@@ -1,11 +1,12 @@
 const express = require("express");
-const crypto = require("crypto");
 const { body, param } = require("express-validator");
 const validate = require("../../../middleware/validate");
 const pool = require("../../../config/db");
 const { recordAuditLog } = require("../../../services/authService");
 const { getIndiaYearMonth } = require("../../../services/usageEventService");
-const { createRazorpayClient, getRazorpayConfig } = require("../../../utils/razorpayClient");
+const { getRazorpayConfig } = require("../../../utils/razorpayClient");
+const { disableAutopay, enableAutopay, getAutopay } = require("../../../services/billingAutopayService");
+const { createManualInvoiceOrder, verifyManualInvoicePayment } = require("../../../services/invoicePaymentService");
 const {
   buildTierBreakdown,
   ensureTenantBillingProfile,
@@ -19,34 +20,6 @@ const {
 const { AUTH_USAGE_EVENT_TYPES } = require("../../../services/usageAggregationService");
 
 const router = express.Router({ mergeParams: true });
-
-function verifyOrderPaymentSignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature }) {
-  const config = getRazorpayConfig();
-  if (!config) {
-    return false;
-  }
-
-  const generatedSignature = crypto
-    .createHmac("sha256", config.key_secret)
-    .update(`${razorpayOrderId}|${razorpayPaymentId}`)
-    .digest("hex");
-
-  return generatedSignature === razorpaySignature;
-}
-
-function getPaymentErrorMessage(error) {
-  return String(error?.error?.description || error?.message || "Unable to process invoice payment.").slice(0, 1000);
-}
-
-async function recordInvoicePaymentError({ tenantId, tenantInvoiceId, message }) {
-  await pool.execute(
-    `UPDATE TenantInvoices
-     SET payment_attempted_at = NOW(),
-         payment_error = ?
-     WHERE tenant_id = ? AND tenant_invoice_id = ?`,
-    [String(message || "Payment attempt failed.").slice(0, 1000), tenantId, tenantInvoiceId]
-  );
-}
 
 async function getOwnedApplication(appId, tenantId) {
   if (!appId) {
@@ -444,130 +417,72 @@ router.get(
   }
 );
 
+function tenantAutopayRoute(operation) {
+  return async (req, res, next) => {
+    if (req.params.appId || String(req.auth.tenantId) !== String(req.auth.userId)) {
+      return res.status(403).json({ error: "AutoPay is managed by the tenant owner." });
+    }
+    try {
+      const autopay = await operation(req);
+      res.set("Cache-Control", "no-store").json({ autopay });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+router.get("/autopay", tenantAutopayRoute((req) => getAutopay(req.auth.tenantId)));
+router.post(
+  "/autopay",
+  validate([
+    body("maxAmountInr").isFloat({ min: 1, max: 15000 }).withMessage("Enter a valid AutoPay limit."),
+    body("contact").isString().isLength({ min: 10, max: 32 }).withMessage("Enter a valid Indian mobile number."),
+  ]),
+  tenantAutopayRoute((req) => enableAutopay({
+    tenantId: req.auth.tenantId,
+    maxAmountInr: req.body.maxAmountInr,
+    contact: req.body.contact,
+  }))
+);
+router.delete("/autopay", tenantAutopayRoute((req) => disableAutopay(req.auth.tenantId)));
+
 router.post(
   "/invoices/:tenantInvoiceId/payment/order",
-  validate([
-    param("tenantInvoiceId").isInt({ min: 1 }).withMessage("Invoice id is required."),
-  ]),
+  validate([param("tenantInvoiceId").isInt({ min: 1 }).withMessage("Invoice id is required.")]),
   async (req, res, next) => {
     try {
-      const app = await requireOwnedApplication(req, res);
-      if (app === false) {
-        return;
-      }
-
-      const invoiceResult = await getTenantInvoice(req.auth.tenantId, req.params.tenantInvoiceId);
-      const invoice = invoiceResult?.invoice;
-      if (!invoice) {
-        return res.status(404).json({ error: "Invoice not found." });
-      }
-
-      const outstandingAmount = Number(invoice.outstanding_amount_inr || invoice.outstandingAmountInr || 0);
-      if (outstandingAmount <= 0) {
-        return res.status(400).json({ error: "This invoice has no outstanding amount." });
-      }
-
-      const razorpay = createRazorpayClient();
-      const config = getRazorpayConfig();
-      if (!razorpay || !config) {
-        await recordInvoicePaymentError({
-          tenantId: req.auth.tenantId,
-          tenantInvoiceId: invoice.tenant_invoice_id,
-          message: "Razorpay keys are not configured.",
-        });
-        return res.status(503).json({ error: "Razorpay keys are not configured." });
-      }
-
-      const amountPaise = Math.round(outstandingAmount * 100);
-      let order;
-      try {
-        order = await razorpay.orders.create({
-          amount: amountPaise,
-          currency: invoice.currency || "INR",
-          receipt: invoice.invoice_number || `invoice_${invoice.tenant_invoice_id}`,
-          notes: {
-            tenant_id: String(req.auth.tenantId),
-            tenant_invoice_id: String(invoice.tenant_invoice_id),
-            invoice_number: invoice.invoice_number || "",
-            purpose: "nexera_manual_invoice_payment",
-          },
-        });
-      } catch (error) {
-        const paymentError = getPaymentErrorMessage(error);
-        await recordInvoicePaymentError({
-          tenantId: req.auth.tenantId,
-          tenantInvoiceId: invoice.tenant_invoice_id,
-          message: paymentError,
-        });
-
-        await recordAuditLog({
-          tenantId: req.auth.tenantId,
-          appId: resolveRouteAppId(req),
-          actorRole: "developer",
-          actorId: req.auth.userId,
-          eventType: "developer.billing_invoice_payment_order_failed",
-          meta: {
-            tenantInvoiceId: invoice.tenant_invoice_id,
-            invoiceNumber: invoice.invoice_number,
-            amountInr: outstandingAmount,
-            error: paymentError,
-          },
-          ipAddress: req.ip,
-          userAgent: req.get("user-agent"),
-        });
-
-        return res.status(502).json({
-          error: "Unable to create payment order. Please retry.",
-          code: "RAZORPAY_ORDER_CREATE_FAILED",
-          detail: paymentError,
-        });
-      }
-
-      await pool.execute(
-        `UPDATE TenantInvoices
-         SET razorpay_order_id = ?,
-             payment_attempted_at = NOW(),
-             payment_error = NULL
-         WHERE tenant_id = ? AND tenant_invoice_id = ?`,
-        [order.id, req.auth.tenantId, invoice.tenant_invoice_id]
-      );
+      if (await requireOwnedApplication(req, res) === false) return;
+      const { tenantId, userId } = req.auth;
+      const { tenantInvoiceId } = req.params;
+      const { order, invoice, paid } = await createManualInvoiceOrder({ tenantId, invoiceId: tenantInvoiceId });
+      if (paid) return res.json({ paid: true });
 
       await recordAuditLog({
-        tenantId: req.auth.tenantId,
+        tenantId,
         appId: resolveRouteAppId(req),
         actorRole: "developer",
-        actorId: req.auth.userId,
+        actorId: userId,
         eventType: "developer.billing_invoice_payment_order_created",
-        meta: {
-          tenantInvoiceId: invoice.tenant_invoice_id,
-          invoiceNumber: invoice.invoice_number,
-          razorpayOrderId: order.id,
-          amountInr: outstandingAmount,
-        },
+        meta: { tenantInvoiceId, invoiceNumber: invoice.invoice_number, razorpayOrderId: order.id, amountInr: Number(order.amount) / 100 },
         ipAddress: req.ip,
         userAgent: req.get("user-agent"),
       });
 
-      res.status(201).json({
-        key: config.key_id,
+      return res.status(201).json({
+        key: getRazorpayConfig().key_id,
         orderId: order.id,
         amount: order.amount,
         currency: order.currency,
         invoice: {
           tenantInvoiceId: invoice.tenant_invoice_id,
           invoiceNumber: invoice.invoice_number,
-          outstandingAmountInr: outstandingAmount,
+          outstandingAmountInr: Number(order.amount) / 100,
         },
         checkout: {
           name: "Nexera",
           description: `Payment for ${invoice.invoice_number || "invoice"}`,
-          prefill: {
-            name: req.auth.name || "",
-            email: req.auth.email || "",
-          },
-          theme: {
-            color: "#1ea672",
-          },
+          prefill: { name: req.auth.name || "", email: req.auth.email || "" },
+          theme: { color: "#1ea672" },
         },
       });
     } catch (error) {
@@ -582,115 +497,29 @@ router.post(
     param("tenantInvoiceId").isInt({ min: 1 }).withMessage("Invoice id is required."),
     body("razorpayOrderId").isString().trim().isLength({ min: 3, max: 190 }),
     body("razorpayPaymentId").isString().trim().isLength({ min: 3, max: 190 }),
-    body("razorpaySignature").isString().trim().isLength({ min: 10, max: 255 }),
+    body("razorpaySignature").isString().trim().isHexadecimal().isLength({ min: 64, max: 64 }),
   ]),
   async (req, res, next) => {
     try {
-      const app = await requireOwnedApplication(req, res);
-      if (app === false) {
-        return;
-      }
-
-      const invoiceResult = await getTenantInvoice(req.auth.tenantId, req.params.tenantInvoiceId);
-      const invoice = invoiceResult?.invoice;
-      if (!invoice) {
-        return res.status(404).json({ error: "Invoice not found." });
-      }
-
-      const outstandingAmount = Number(invoice.outstanding_amount_inr || 0);
-      if (outstandingAmount <= 0) {
-        return res.status(400).json({ error: "This invoice has no outstanding amount." });
-      }
-
-      if (!invoice.razorpay_order_id) {
-        await recordInvoicePaymentError({
-          tenantId: req.auth.tenantId,
-          tenantInvoiceId: invoice.tenant_invoice_id,
-          message: "Payment verification attempted before creating an invoice payment order.",
-        });
-        return res.status(400).json({ error: "Create a payment order before verifying this invoice." });
-      }
-
-      if (invoice.razorpay_order_id !== req.body.razorpayOrderId) {
-        await recordInvoicePaymentError({
-          tenantId: req.auth.tenantId,
-          tenantInvoiceId: invoice.tenant_invoice_id,
-          message: "Razorpay order does not match this invoice.",
-        });
-        return res.status(400).json({ error: "Razorpay order does not match this invoice." });
-      }
-
-      const signatureValid = verifyOrderPaymentSignature({
-        razorpayOrderId: req.body.razorpayOrderId,
-        razorpayPaymentId: req.body.razorpayPaymentId,
-        razorpaySignature: req.body.razorpaySignature,
+      if (await requireOwnedApplication(req, res) === false) return;
+      const { tenantId, userId } = req.auth;
+      const { tenantInvoiceId } = req.params;
+      const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
+      const serviceState = await verifyManualInvoicePayment({
+        tenantId, invoiceId: tenantInvoiceId, razorpayOrderId, razorpayPaymentId, razorpaySignature,
       });
-
-      if (!signatureValid) {
-        await recordInvoicePaymentError({
-          tenantId: req.auth.tenantId,
-          tenantInvoiceId: invoice.tenant_invoice_id,
-          message: "Unable to verify Razorpay payment signature.",
-        });
-        return res.status(400).json({ error: "Unable to verify Razorpay payment signature." });
-      }
-
-      const paidAmount = Number(invoice.amount_paid_inr || 0) + outstandingAmount;
-      await pool.execute(
-        `UPDATE TenantInvoices
-         SET invoice_status = 'paid',
-             amount_paid_inr = ?,
-             outstanding_amount_inr = 0.00,
-             paid_at = NOW(),
-             razorpay_order_id = ?,
-             razorpay_payment_id = ?,
-             razorpay_signature = ?,
-             payment_error = NULL
-         WHERE tenant_id = ? AND tenant_invoice_id = ?`,
-        [
-          paidAmount,
-          req.body.razorpayOrderId,
-          req.body.razorpayPaymentId,
-          req.body.razorpaySignature,
-          req.auth.tenantId,
-          invoice.tenant_invoice_id,
-        ]
-      );
-
-      if (outstandingAmount > 0) {
-        await pool.execute(
-          `UPDATE TenantBillingProfiles
-           SET outstanding_amount_inr = GREATEST(0, COALESCE(outstanding_amount_inr, 0) - ?)
-           WHERE tenant_id = ?`,
-          [outstandingAmount, req.auth.tenantId]
-        );
-      }
-
-      const serviceState = await restoreTenantService(req.auth.tenantId);
-
+      const invoice = await getTenantInvoice(tenantId, tenantInvoiceId);
       await recordAuditLog({
-        tenantId: req.auth.tenantId,
+        tenantId,
         appId: resolveRouteAppId(req),
         actorRole: "developer",
-        actorId: req.auth.userId,
+        actorId: userId,
         eventType: "developer.billing_invoice_payment_verified",
-        meta: {
-          tenantInvoiceId: invoice.tenant_invoice_id,
-          invoiceNumber: invoice.invoice_number,
-          razorpayOrderId: req.body.razorpayOrderId,
-          razorpayPaymentId: req.body.razorpayPaymentId,
-          amountInr: paidAmount,
-        },
+        meta: { tenantInvoiceId, invoiceNumber: invoice?.invoice.invoice_number, razorpayOrderId, razorpayPaymentId },
         ipAddress: req.ip,
         userAgent: req.get("user-agent"),
       });
-
-      res.json({
-        message: "Invoice payment verified.",
-        paid: true,
-        serviceState,
-        invoice: await getTenantInvoice(req.auth.tenantId, invoice.tenant_invoice_id),
-      });
+      res.json({ message: "Invoice payment verified.", paid: true, serviceState, invoice });
     } catch (error) {
       next(error);
     }

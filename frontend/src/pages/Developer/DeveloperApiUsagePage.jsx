@@ -171,6 +171,12 @@ export default function DeveloperApiUsagePage() {
         selectedAppId,
         period.tenantInvoiceId
       );
+      if (orderResponse.paid) {
+        setMessage("Invoice payment verified.");
+        setRefreshTick((current) => current + 1);
+        setPayingInvoiceId("");
+        return;
+      }
 
       const razorpay = new window.Razorpay({
         key: orderResponse.key,
@@ -197,7 +203,7 @@ export default function DeveloperApiUsagePage() {
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
             });
-            setMessage("Invoice payment verified. Your dues are clear.");
+            setMessage("Invoice payment verified.");
             setRefreshTick((current) => current + 1);
           } catch (requestError) {
             setError(requestError.response?.data?.error || "Unable to verify invoice payment.");
