@@ -5,6 +5,7 @@ on:
     branches: [Prod, Dev, Rohan]
   push:
     branches: [Prod, Dev, Rohan]
+  workflow_dispatch:
 
 permissions:
   contents: read
