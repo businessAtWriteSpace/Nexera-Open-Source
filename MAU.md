@@ -4,6 +4,14 @@ This file captures the implementation plan for MAU-based billing in Nexera.
 
 It is a planning document only. The live schema snapshot is read-only and must not be edited by hand. After any database changes, regenerate the snapshot by running `dbSchema.js` so the updated schema is captured from the live bootstrap path.
 
+## AutoPay for hosted Nexera
+
+Tenant owners can opt in from **Profile Settings → AutoPay** and authorize a UPI mandate on Razorpay. The tenant selects a maximum of ₹1 to ₹15,000 per invoice. Razorpay handles the ₹1 mandate authorization. The app stores mandate references and the limit. Enrollment applies to invoices issued after authorization.
+
+The worker attempts one debit for the finalized outstanding amount after Razorpay confirms delivery of the pre-debit notice and the required time has passed. Invoices outside the approved limit or without enough time before the due date go to manual payment. Manual checkout reuses the same Razorpay order after an unsuccessful debit. A verified capture settles the invoice and uses the existing billing restoration flow.
+
+For an existing hosted database, run `npm run db:migrate:billing-autopay` from the backend with the intended database configuration. Confirm the Razorpay merchant supports decoupled UPI pre-debit notices and checkout on the original order after a failed debit before enabling `NEXERA_BILLING_AUTOPAY_ENABLED=true`. The flag defaults to false. Turning it off stops new setups and debits while existing attempts can still reconcile.
+
 ## 1. Goal
 
 Build a monthly active user billing model that:

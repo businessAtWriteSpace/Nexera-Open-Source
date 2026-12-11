@@ -60,6 +60,7 @@ const {
   recordUsageEvent,
 } = require("../services/usageEventService");
 const { capTestDataMarkerToUser, getRequestTestDataMarker } = require("../services/testDataContextService");
+const { canRecoverOverdueBilling } = require("../utils/billingRecovery");
 const { buildPublicUrl, resolvePublicBaseUrl } = require("../utils/publicBaseUrl");
 const {
   normalizePublicRoleId,
@@ -4444,6 +4445,7 @@ async function me(req, res, next) {
         email: currentUser.email,
         accountStatus: currentUser.account_status,
         roleName: currentUser.role_name || null,
+        ...(req.auth.billingRecoveryOnly && { billingRecoveryOnly: true }),
       },
     });
   } catch (error) {
@@ -4511,17 +4513,18 @@ async function refresh(req, res, next) {
       return res.status(403).json({ error: "This tenant account is not active." });
     }
 
-    if (stored.tenant_service_status === "stopped") {
+    const billingRecoveryOnly = canRecoverOverdueBilling(stored);
+    if (!billingRecoveryOnly && stored.tenant_service_status === "stopped") {
       clearAuthCookies(res);
       return res.status(402).json({ error: "This tenant service is temporarily suspended." });
     }
 
-    if (stored.tenant_service_status && stored.tenant_service_status !== "active") {
+    if (!billingRecoveryOnly && stored.tenant_service_status && stored.tenant_service_status !== "active") {
       clearAuthCookies(res);
       return res.status(403).json({ error: "This tenant service is not active." });
     }
 
-    if (stored.billing_status && stored.billing_status !== "active") {
+    if (!billingRecoveryOnly && stored.billing_status && stored.billing_status !== "active") {
       clearAuthCookies(res);
       return res.status(402).json({
         error:

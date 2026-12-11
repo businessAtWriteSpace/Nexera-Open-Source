@@ -14,6 +14,7 @@ import TenantLoginOtpPage from "../pages/Tenant/TenantLoginOtpPage";
 import AdminHomePage from "../pages/Admin/AdminHomePage";
 import AdminHealthPage from "../pages/Admin/AdminHealthPage";
 import DeveloperHomePage from "../pages/Developer/DeveloperHomePage";
+import DeveloperBillingPage from "../pages/Developer/DeveloperBillingPage";
 import DeveloperProfileSettingsPage from "../pages/Developer/DeveloperProfileSettingsPage";
 import DeveloperApplicationWizardPage from "../pages/Developer/DeveloperApplicationWizardPage";
 import DeveloperApiUsagePage from "../pages/Developer/DeveloperApiUsagePage";
@@ -75,6 +76,10 @@ function ProtectedRoute({ expectedRole, children }) {
     const homePath =
       user?.role === "admin" ? "/admin" : user?.role === "tenant_user" ? "/" : "/developer";
     return <Navigate to={homePath} replace />;
+  }
+
+  if (user.billingRecoveryOnly && location.pathname.replace(/\/$/, "") !== "/developer/billing") {
+    return <Navigate to="/developer/billing" replace />;
   }
 
   return children;
@@ -159,7 +164,6 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        {/*
         <Route
           path="/developer/billing"
           element={
@@ -168,7 +172,6 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        */}
         <Route
           path="/developer/api-usage"
           element={
