@@ -23,6 +23,7 @@ const { attachRealtimeServer, closeRealtimeServer } = require("./services/realti
 const { closeCredentialPools } = require("./middleware/apiKeyAuth");
 const { verifyValidationSchemaIntegrity } = require("./services/bootstrapService");
 const { recordOperationalEvent } = require("./services/operationsService");
+const { startAutopayWorker, stopAutopayWorker } = require("./services/billingAutopayWorker");
 const { assertActiveSigningKeyReady } = require("./services/tokenService");
 const { assertProductionSecurityConfig } = require("./utils/securityConfig");
 const transporter = require("./nodemailer");
@@ -73,6 +74,7 @@ async function closeResources(signal, exitCode = 0) {
     clearCleanupTimers();
     clearSandboxRetentionTimer();
     clearWebhookDeliveryWorker();
+    await stopAutopayWorker();
     await closeCredentialPools();
     await pool.end();
   } catch (error) {
@@ -110,6 +112,7 @@ async function startServer() {
     startCleanupJobs();
     startSandboxRetentionJob();
     startWebhookDeliveryWorker();
+    startAutopayWorker();
 
     server = app.listen(PORT, LISTEN_HOST || undefined, () => {
       const address = LISTEN_HOST ? `${LISTEN_HOST}:${PORT}` : `port ${PORT}`;

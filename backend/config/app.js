@@ -198,6 +198,7 @@ const allowedOrigins = [
 const allowedOriginHosts = collectAllowedOriginHosts();
 const frontendDistDir = resolveFrontendDistDir();
 const csrfForCookieManagementRoutes = requireCsrfToken({ requireOnlyForCookieAuth: true });
+const csrfForBillingRoutes = requireCsrfToken({ skipBearerAuthorization: false, skipMobilePlatform: false });
 const publicAuthEndpointEvents = publicEndpointEvents({ surface: "public_auth" });
 const integrationEndpointEvents = publicEndpointEvents({ surface: "integration" });
 const requestBodyLimit = resolveRequestBodyLimit(process.env.REQUEST_BODY_LIMIT || process.env.API_REQUEST_BODY_LIMIT);
@@ -320,9 +321,13 @@ app.use(
   adminRoutes
 );
 app.use(
+  ["/api/developer/billing", "/api/developer/applications/:appId/billing"],
+  csrfForBillingRoutes
+);
+app.use(
   "/api/developer",
   requireConsoleDatabase,
-  authMiddleware,
+  authMiddleware.authDeveloperConsole,
   csrfForCookieManagementRoutes,
   developerRoutes
 );

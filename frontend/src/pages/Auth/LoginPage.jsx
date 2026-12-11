@@ -52,7 +52,7 @@ export default function LoginPage() {
       return <Navigate to="/tenant/login" replace />;
     }
 
-    return <Navigate to="/developer" replace />;
+    return <Navigate to={user.billingRecoveryOnly ? "/developer/billing" : "/developer"} replace />;
   }
 
   function resetOtpState() {

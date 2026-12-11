@@ -356,6 +356,36 @@ async function ensureBillingSchema() {
   await ensureColumnDefinition("TenantBillingProfiles", "service_stop_reason", "ENUM('none','overdue_invoice','billing','admin','security','other') NOT NULL DEFAULT 'none'");
 }
 
+async function ensureBillingAutopaySchema() {
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS TenantAutopayMandates (
+      tenant_id BIGINT PRIMARY KEY,
+      mandate_reference CHAR(36) NOT NULL,
+      merchant_fingerprint CHAR(64) NOT NULL,
+      status ENUM('pending','active','revoking') NOT NULL,
+      max_amount_paise INT UNSIGNED NOT NULL,
+      registration_id VARCHAR(190) NOT NULL,
+      authorization_url VARCHAR(512) DEFAULT NULL,
+      customer_id VARCHAR(190) DEFAULT NULL,
+      token_id VARCHAR(190) DEFAULT NULL,
+      activated_at DATETIME DEFAULT NULL,
+      last_checked_at DATETIME DEFAULT NULL,
+      UNIQUE KEY uniq_tenant_autopay_registration (registration_id),
+      KEY idx_tenant_autopay_status (status, last_checked_at),
+      CONSTRAINT fk_tenant_autopay_tenant FOREIGN KEY (tenant_id) REFERENCES Tenants(tenant_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+  await ensureColumn("TenantInvoices", "autopay_status", "ENUM('not_attempted','notice_pending','submitting','processing','failed','skipped','paid') NOT NULL DEFAULT 'not_attempted'");
+  await ensureColumn("TenantInvoices", "autopay_order_id", "VARCHAR(190) DEFAULT NULL");
+  await ensureColumn("TenantInvoices", "autopay_payment_id", "VARCHAR(190) DEFAULT NULL");
+  await ensureColumn("TenantInvoices", "autopay_mandate_reference", "CHAR(36) DEFAULT NULL");
+  await ensureColumn("TenantInvoices", "autopay_merchant_fingerprint", "CHAR(64) DEFAULT NULL");
+  await ensureColumn("TenantInvoices", "autopay_amount_paise", "INT UNSIGNED DEFAULT NULL");
+  await ensureColumn("TenantInvoices", "autopay_last_checked_at", "DATETIME DEFAULT NULL");
+  await ensureColumn("TenantInvoices", "autopay_fallback_notified_at", "DATETIME DEFAULT NULL");
+  await ensureIndex("TenantInvoices", "idx_tenant_invoice_autopay_status", "(autopay_status, autopay_last_checked_at)");
+}
+
 async function ensureTenantEmailConfigsSchema() {
   await ensureColumn("TenantEmailConfigs", "app_id", "BIGINT DEFAULT NULL");
   await ensureColumn("TenantEmailConfigs", "incoming_email", "VARCHAR(255) DEFAULT NULL");
@@ -2207,6 +2237,7 @@ async function bootstrapDatabase() {
   await createValidationSupportTables();
   await ensureApplicationSocialProvidersSchema();
   await ensureBillingSchema();
+  await ensureBillingAutopaySchema();
   await ensureTenantRolesSchema();
   await normalizeExistingTenantRoleCodes();
   await ensureColumnDefinition("TenantRoles", "role_code", "VARCHAR(4) NOT NULL");
@@ -2572,5 +2603,6 @@ async function verifyValidationSchemaIntegrity() {
 
 module.exports = {
   bootstrapDatabase,
+  ensureBillingAutopaySchema,
   verifyValidationSchemaIntegrity,
 };

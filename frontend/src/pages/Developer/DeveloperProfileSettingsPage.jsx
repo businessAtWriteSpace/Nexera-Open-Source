@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, CircleAlert, Loader2, Mail, ShieldCheck, Settings2, Trash2 } from "lucide-react";
+import { ArrowLeft, CircleAlert, CreditCard, ExternalLink, Loader2, Mail, ShieldCheck, Settings2, Trash2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ConsoleLayout from "../../layouts/ConsoleLayout";
 import { useAuth } from "../../context/AuthContext";
+import apiClient from "../../services/apiClient";
 import authService from "../../services/authService";
 import Button from "../../components/ui/Button";
 import Field from "../../components/ui/Field";
@@ -21,6 +22,210 @@ function StatusBanner({ tone = "neutral", children }) {
       {tone === "success" ? <ShieldCheck size={16} className="mt-0.5 shrink-0" /> : null}
       <span className="text-[0.95rem] leading-6">{children}</span>
     </div>
+  );
+}
+
+const AUTOPAY_ENDPOINT = "/api/developer/billing/autopay";
+const AUTOPAY_STATES = {
+  disabled: { label: "Off", tone: "neutral" },
+  pending: { label: "Awaiting authorization", tone: "warning" },
+  active: { label: "On", tone: "success" },
+  revoking: { label: "Turning off", tone: "warning" },
+};
+const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+
+function getRazorpayAuthorizationUrl(value) {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    const trustedHost = ["razorpay.com", "rzp.io"].some(
+      (host) => url.hostname === host || url.hostname.endsWith(`.${host}`)
+    );
+    return url.protocol === "https:" && trustedHost && !url.username && !url.password && !url.port
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function AutoPaySettings() {
+  const [autopay, setAutopay] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [maximum, setMaximum] = useState("");
+  const [phone, setPhone] = useState("");
+  const status = autopay?.status;
+  const state = AUTOPAY_STATES[status];
+  const canSetup = status === "disabled" && autopay.available;
+  const canRefresh = status === "pending" || status === "revoking" || Boolean(error);
+  const canCancel = status === "pending" || status === "active";
+  const authorizationUrl = status === "pending" && getRazorpayAuthorizationUrl(autopay?.authorizationUrl);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiClient
+      .get(AUTOPAY_ENDPOINT, { signal: controller.signal })
+      .then(({ data }) => setAutopay(data.autopay))
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Could not load AutoPay settings.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  function closeSetup() {
+    setSetupOpen(false);
+    setMaximum("");
+    setPhone("");
+  }
+
+  async function updateAutopay(request, fallback) {
+    setBusy(true);
+    setError("");
+
+    try {
+      const { data } = await request();
+      setAutopay(data.autopay);
+      closeSetup();
+    } catch (requestError) {
+      const message = requestError.response?.data?.error;
+      setError(typeof message === "string" ? message : fallback);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startSetup(event) {
+    event.preventDefault();
+    const number = phone.replace(/[\s()-]/g, "").replace(/^\+91/, "");
+    if (!/^[6-9]\d{9}$/.test(number)) {
+      setError("Enter a valid Indian mobile number.");
+      return;
+    }
+
+    updateAutopay(
+      () => apiClient.post(AUTOPAY_ENDPOINT, { maxAmountInr: Number(maximum), contact: `+91${number}` }),
+      "Could not start AutoPay setup."
+    );
+  }
+
+  return (
+    <article className="nexera-wizard-panel">
+      <div className="nexera-panel-header">
+        <div>
+          <h2 className="nexera-panel-title">AutoPay</h2>
+        </div>
+        <div className="nexera-card-icon" aria-hidden="true">
+          <CreditCard size={18} />
+        </div>
+      </div>
+
+      <div className="grid gap-4" aria-busy={loading || busy}>
+        {loading ? <p role="status">Loading AutoPay settings…</p> : null}
+        {state ? (
+          <div className="flex flex-wrap items-center gap-3" role="status">
+            <span className={`nexera-badge nexera-badge-${state.tone}`}>{state.label}</span>
+            {autopay.maxAmountInr && status !== "disabled" ? (
+              <span className="text-sm text-[var(--text-secondary)]">
+                Up to {inr.format(autopay.maxAmountInr)} per invoice
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {status === "disabled" && !autopay.available ? (
+          <p className="text-sm text-[var(--text-secondary)]">AutoPay is currently unavailable for this account.</p>
+        ) : null}
+        {canSetup ? (
+          <p className="text-sm text-[var(--text-secondary)]">
+            Pay monthly invoices automatically with UPI. You can also pay manually.
+          </p>
+        ) : null}
+        {status === "pending" ? (
+          <p className="text-sm text-[var(--text-secondary)]">
+            Approve the mandate in Razorpay, then refresh to check its status.
+          </p>
+        ) : null}
+        {error ? <div role="alert"><StatusBanner tone="danger">{error}</StatusBanner></div> : null}
+
+        {canSetup && setupOpen ? (
+          <form className="grid gap-3" onSubmit={startSetup}>
+            <div className="nexera-form-grid">
+              <Field
+                label="Maximum per invoice (₹)"
+                type="number"
+                min="1"
+                max={autopay.limitInr}
+                step="0.01"
+                inputMode="decimal"
+                value={maximum}
+                onChange={(event) => setMaximum(event.target.value)}
+                required
+                disabled={busy}
+              />
+              <Field
+                label="Indian mobile number"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                required
+                disabled={busy}
+              />
+            </div>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Choose a limit up to {inr.format(autopay.limitInr)}. Razorpay uses your mobile number and a ₹1
+              authorization payment to set up the mandate.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit" disabled={busy}>Create mandate</Button>
+              <Button variant="ghost" onClick={() => { closeSetup(); setError(""); }} disabled={busy}>Cancel</Button>
+            </div>
+          </form>
+        ) : null}
+
+        {(canSetup && !setupOpen) || authorizationUrl || canRefresh || canCancel ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {canSetup && !setupOpen ? (
+              <Button onClick={() => setSetupOpen(true)} disabled={busy}>Set up AutoPay</Button>
+            ) : null}
+            {authorizationUrl && !busy ? (
+              <a
+                className="nexera-button nexera-button-primary inline-flex items-center gap-2"
+                href={authorizationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Authorize with Razorpay <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            ) : null}
+            {canRefresh ? (
+              <Button
+                variant="ghost"
+                onClick={() => updateAutopay(() => apiClient.get(AUTOPAY_ENDPOINT), "Could not refresh AutoPay status.")}
+                disabled={busy}
+              >
+                Refresh status
+              </Button>
+            ) : null}
+            {canCancel ? (
+              <Button
+                variant="ghost"
+                onClick={() => updateAutopay(() => apiClient.delete(AUTOPAY_ENDPOINT), "Could not turn off AutoPay.")}
+                disabled={busy}
+              >
+                {status === "pending" ? "Cancel setup" : "Turn off AutoPay"}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </article>
   );
 }
 
@@ -209,6 +414,8 @@ export default function DeveloperProfileSettingsPage() {
               <span>{user?.email || "No email available"}</span>
             </div>
           </article>
+
+          <AutoPaySettings />
 
           <article className="nexera-wizard-panel">
             <div className="nexera-panel-header">
