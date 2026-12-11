@@ -1,0 +1,3 @@
+# Exclude generated native build state from source archives.
+/mobile/keynivo-app/modules/keynivo-wear/android/.gradle export-ignore
+/mobile/keynivo-app/modules/keynivo-wear/android/.gradle/** export-ignore

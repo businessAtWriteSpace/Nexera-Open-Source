@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_authenticator">Authenticator</string>
+    <string name="wear_loading">Loading vault…</string>
+    <string name="wear_connect_title">Finish setup on your phone</string>
+    <string name="wear_connect_detail">Keynivo → Manage account → Wear OS</string>
+    <string name="wear_connect_retry">Open Keynivo on your Android phone, then try again.</string>
+    <string name="wear_connect_action">Open on phone</string>
+    <string name="wear_connecting">Connecting…</string>
+    <string name="wear_match_title">Match this code</string>
+    <string name="wear_pairing_detail">On your phone, open Keynivo and go to Manage account → Wear OS.</string>
+    <string name="wear_empty_title">No authenticators yet</string>
+    <string name="wear_empty_detail">Add an authenticator on your phone.</string>
+    <string name="wear_unavailable">Vault unavailable</string>
+    <string name="wear_unavailable_detail">Check your connection and try again.</string>
+    <string name="wear_retry">Try again</string>
+    <string name="wear_cancel">Cancel</string>
+    <string name="wear_countdown_accessibility">Expires in %1$d seconds</string>
+    <string name="wear_countdown_seconds">%1$ds</string>
+    <string name="wear_countdown_minutes">%1$dm</string>
+    <string name="wear_countdown_hours">%1$dh</string>
+    <string name="wear_page_accessibility">Service %1$d of %2$d</string>
+    <string name="wear_page_counter">%1$d/%2$d</string>
+</resources>

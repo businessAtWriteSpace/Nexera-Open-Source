@@ -1,0 +1,3921 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --page-gutter: clamp(1.25rem, 2.5vw, 2.5rem);
+  --page-gutter-tight: clamp(1rem, 2vw, 1.75rem);
+  --panel-radius: 1.75rem;
+
+  --bg-primary: #050709;
+  --bg-secondary: #0a1010;
+  --bg-tertiary: #101718;
+  --bg-elevated: #151f20;
+  --bg-glass: rgba(255, 255, 255, 0.03);
+  --bg-glass-strong: rgba(255, 255, 255, 0.06);
+
+  --text-primary: #f3f7f5;
+  --text-secondary: #a8b6b0;
+  --text-muted: #7d8d86;
+  --text-inverse: #050709;
+
+  --accent: #1ea672;
+  --accent-hover: #28bb82;
+  --accent-glow: rgba(30, 166, 114, 0.16);
+  --accent-glow-strong: rgba(30, 166, 114, 0.28);
+  --card-hover-shadow: rgba(30, 166, 114, 0.16);
+
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --border-accent: rgba(30, 166, 114, 0.32);
+
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  --danger-text: #fecaca;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.52);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+.nexera-surface,
+.billzen-surface {
+  min-height: 100vh;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  position: relative;
+  transition: background-color 260ms ease, color 260ms ease;
+}
+
+:root {
+  --nexera-nav-width: 290px;
+}
+
+.nexera-shell,
+.surface-content {
+  position: relative;
+  z-index: 2;
+}
+
+.page-enter {
+  animation: page-enter 420ms ease;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambient-glow::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80vw;
+  height: 60vh;
+  background: radial-gradient(ellipse at center, var(--accent-glow) 0%, transparent 70%);
+}
+
+.ambient-glow::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40vh;
+  background: radial-gradient(ellipse at bottom center, rgba(30, 166, 114, 0.05) 0%, transparent 70%);
+}
+
+.grid-pattern {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.03;
+  background-image: linear-gradient(rgba(255, 255, 255, 1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 1) 1px, transparent 1px);
+  background-size: 4rem 4rem;
+}
+
+.menu-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.menu-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.menu-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+
+.menu-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.section-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.text-headline {
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.text-title {
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.brand-script {
+  font-family: "Brush Script MT", cursive;
+  letter-spacing: 0.01em;
+  line-height: 0.9;
+  white-space: nowrap;
+}
+
+.brand-holiday {
+  font-family: "Brush Script MT", cursive;
+  letter-spacing: 0.02em;
+  line-height: 0.9;
+  white-space: nowrap;
+}
+
+.brand-caps {
+  font-family: "Bebas Neue", ui-sans-serif, sans-serif;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hover-lift,
+.auth-card,
+.console-card,
+.loading-card {
+  transition: transform 280ms ease, box-shadow 280ms ease, border-color 280ms ease, background-color 280ms ease;
+}
+
+.hover-lift:hover,
+.hover-lift:focus-within {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 45px var(--card-hover-shadow);
+  border-color: var(--border-accent);
+  background: var(--bg-glass-strong);
+}
+
+.hover-lift-fade-border {
+  transition: border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease;
+}
+
+.hover-lift-fade-border:hover,
+.hover-lift-fade-border:focus-within {
+  border-color: var(--border-accent);
+}
+
+.landing-page,
+.auth-shell,
+.console-page {
+  padding: var(--page-gutter);
+}
+
+.nexera-auth-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: var(--page-gutter);
+}
+
+.nexera-auth-page-frame {
+  width: min(100%, 42.5rem);
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-auth-page-frame .auth-card {
+  transform-origin: top center;
+}
+
+.nexera-app-shell {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.landing-navbar,
+.landing-main,
+.auth-layout,
+.console-page {
+  width: min(100%, 78rem);
+  margin: 0 auto;
+}
+
+.landing-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 2rem;
+}
+
+.landing-navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.landing-navbar-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 1rem;
+  background: rgba(30, 166, 114, 0.15);
+  border: 1px solid rgba(30, 166, 114, 0.24);
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.landing-navbar-brand p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.landing-navbar-brand span {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.landing-navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.landing-nav-link,
+.auth-back-link,
+.auth-inline-link,
+.landing-secondary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 1rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-glass);
+  color: var(--text-primary);
+  padding: 0.85rem 1.1rem;
+  backdrop-filter: blur(18px);
+}
+
+.landing-nav-cta,
+.landing-primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  padding: 0.9rem 1.35rem;
+  box-shadow: 0 18px 45px rgba(30, 166, 114, 0.28);
+}
+
+.landing-nav-link:hover,
+.auth-back-link:hover,
+.auth-inline-link:hover,
+.landing-secondary-action:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.landing-nav-cta:hover,
+.landing-primary-action:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 18px 55px rgba(30, 166, 114, 0.34);
+}
+
+.landing-main {
+  padding: 3rem 0 4rem;
+}
+
+.landing-hero-card,
+.landing-cta-card,
+.auth-card,
+.console-card,
+.loading-card {
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(22px);
+}
+
+.landing-hero-card,
+.landing-cta-card {
+  border-radius: 2rem;
+}
+
+.landing-hero-card {
+  padding: 2rem;
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.landing-hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.landing-brand-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 1.4rem 0 1.2rem;
+}
+
+.landing-brand-prefix {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.landing-brand-name {
+  color: var(--accent);
+  font-size: clamp(2.7rem, 7vw, 4.1rem);
+}
+
+.landing-hero-description {
+  margin-top: 1.4rem;
+  max-width: 42rem;
+  color: var(--text-secondary);
+  font-size: 1.02rem;
+  line-height: 1.8;
+}
+
+.landing-actions,
+.landing-cta-actions,
+.console-hero-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.landing-actions {
+  margin-top: 1.8rem;
+}
+
+.landing-workflow-card {
+  border-radius: 1.75rem;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.035);
+  padding: 1.4rem;
+}
+
+.landing-workflow-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.landing-workflow-icon,
+.landing-feature-icon,
+.auth-info-icon,
+.role-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  background: rgba(30, 166, 114, 0.14);
+  color: var(--accent);
+}
+
+.landing-workflow-icon,
+.landing-feature-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.landing-workflow-header p,
+.landing-feature-card h2,
+.auth-section-heading h2,
+.console-card h2 {
+  margin: 0;
+}
+
+.landing-workflow-header span {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.landing-metric-grid,
+.landing-feature-row,
+.metric-grid,
+.console-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.landing-metric-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1rem;
+}
+
+.landing-metric-card,
+.landing-feature-card,
+.metric-card,
+.event-row,
+.app-row {
+  border-radius: 1.4rem;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1rem;
+}
+
+.landing-metric-card span,
+.metric-card span,
+.event-row span,
+.app-row span {
+  color: var(--text-muted);
+}
+
+.landing-metric-card strong,
+.metric-card strong,
+.event-row strong,
+.app-row strong {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1.02rem;
+  color: var(--text-primary);
+}
+
+.landing-feature-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 1.4rem;
+}
+
+.landing-feature-card {
+  padding: 1.35rem;
+}
+
+.landing-feature-card h2 {
+  margin-top: 1rem;
+  font-size: 1.05rem;
+}
+
+.landing-feature-card p,
+.landing-checklist li,
+.auth-card-header p,
+.auth-section-heading p,
+.auth-highlight-copy,
+.auth-security-note,
+.event-row p,
+.app-row p,
+.empty-state,
+.console-hero p {
+  color: var(--text-secondary);
+}
+
+.landing-feature-card p {
+  margin: 0.75rem 0 0;
+  line-height: 1.7;
+}
+
+.landing-cta-card {
+  margin-top: 1.4rem;
+  padding: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.landing-checklist {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.landing-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  line-height: 1.6;
+}
+
+.landing-checklist svg {
+  margin-top: 0.1rem;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.nexera-bullet-row {
+  --nexera-bullet-size: 0.625rem;
+  --nexera-bullet-line-height: 1.75rem;
+  --nexera-bullet-offset: 0.55em;
+  display: grid;
+  grid-template-columns: var(--nexera-bullet-size) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.75rem;
+}
+
+.nexera-bullet-row.is-compact {
+  --nexera-bullet-size: 0.5rem;
+  --nexera-bullet-line-height: 1.5rem;
+}
+
+.nexera-bullet-row.is-inline {
+  --nexera-bullet-size: 0.375rem;
+  --nexera-bullet-line-height: 1.5rem;
+  --nexera-bullet-offset: 0.6em;
+  column-gap: 0.5rem;
+}
+
+.nexera-bullet-dot {
+  width: var(--nexera-bullet-size);
+  height: var(--nexera-bullet-size);
+  flex: 0 0 var(--nexera-bullet-size);
+  margin-top: var(--nexera-bullet-offset);
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  align-content: start;
+  padding-block: var(--page-gutter);
+}
+
+.auth-layout {
+  width: min(100%, 42.5rem);
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+}
+
+.auth-back-link-row {
+  margin-bottom: 0;
+}
+
+.nexera-mobile-nav {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 80;
+}
+
+.nexera-mobile-nav.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nexera-nav-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass-strong);
+  color: var(--text-primary);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+.nexera-nav-icon-button:hover {
+  border-color: var(--border-accent);
+}
+
+.nexera-nav-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(5, 5, 7, 0.48);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+}
+
+.nexera-sidebar {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 70;
+  display: flex;
+  width: calc(100vw - 1.5rem);
+  height: calc(100vh - 1.5rem);
+  height: calc(100dvh - 1.5rem);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.105), rgba(255, 255, 255, 0.04)), var(--bg-glass-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateX(calc(-100% - 1.5rem));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, background-color 220ms ease,
+    box-shadow 220ms ease;
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+}
+
+.nexera-sidebar.is-open {
+  transform: translateX(0);
+}
+
+.nexera-nav-header,
+.nexera-nav-footer {
+  padding-inline: 0.75rem;
+}
+
+.nexera-nav-brand {
+  position: relative;
+  display: flex;
+  height: 4rem;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-inline: 1.5rem;
+}
+
+.nexera-nav-close {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.nexera-nav-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.nexera-nav-list {
+  padding: 1.25rem 0.75rem 1.5rem;
+}
+
+.nexera-nav-section-label {
+  padding: 0.7rem 1rem 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.nexera-nav-link {
+  display: flex;
+  min-height: 2.55rem;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  padding: 0.65rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.nexera-nav-link:hover {
+  border-color: var(--border-subtle);
+  background: rgba(255, 255, 255, 0.075);
+  color: var(--text-primary);
+}
+
+.nexera-nav-link.is-active {
+  border-color: rgba(30, 166, 114, 0.34);
+  background: rgba(30, 166, 114, 0.15);
+  color: var(--accent-hover);
+}
+
+.nexera-nav-footer-panel {
+  border-top: 1px solid var(--border-subtle);
+  padding: 1rem 0.75rem 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.nexera-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.9rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.nexera-logout-button {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  border: 1px solid rgba(30, 166, 114, 0.34);
+  border-radius: 0.875rem;
+  background: rgba(30, 166, 114, 0.12);
+  color: var(--text-primary);
+  padding: 0.9rem 1rem;
+  font-weight: 700;
+}
+
+.nexera-logout-button:hover {
+  background: rgba(30, 166, 114, 0.2);
+}
+
+.nexera-app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+.nexera-app-content {
+  height: 100%;
+  min-height: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--panel-radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025)), var(--bg-glass);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.nexera-app-scroll {
+  min-height: 0;
+  width: 100%;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: clamp(1.25rem, 2vw, 2rem);
+}
+
+.nexera-dashboard-stack,
+.nexera-wizard-stack,
+.nexera-docs-stack,
+.nexera-email-stack,
+.nexera-app-list,
+.nexera-role-list,
+.nexera-basic-main,
+.nexera-settings-main,
+.nexera-settings-side,
+.nexera-email-editor-panel,
+.nexera-email-preview-panel {
+  min-width: 0;
+}
+
+.nexera-dashboard-hero {
+  max-width: 42rem;
+  min-width: 0;
+}
+
+.nexera-dashboard-hero.nexera-console-hero {
+  max-width: none;
+  width: 100%;
+}
+
+.nexera-dashboard-title {
+  margin: 1rem 0 0;
+  font-size: 2.75rem;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.nexera-dashboard-copy {
+  margin: 1rem 0 0;
+  max-width: 52rem;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+.nexera-dashboard-blank {
+  min-height: 28rem;
+}
+
+.nexera-dashboard-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.nexera-health-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.nexera-health-summary-card,
+.nexera-health-section,
+.nexera-health-loading {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-sm);
+}
+
+.nexera-health-summary-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  border-radius: 1.25rem;
+  padding: 1rem;
+}
+
+.nexera-health-summary-card.is-success {
+  border-color: rgba(30, 166, 114, 0.24);
+}
+
+.nexera-health-summary-card.is-danger,
+.nexera-health-summary-card.is-warning {
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.nexera-health-summary-card span,
+.nexera-health-row h3,
+.nexera-health-section-head h2 {
+  overflow-wrap: anywhere;
+}
+
+.nexera-health-summary-card span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nexera-health-summary-card strong {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.nexera-health-summary-card small {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.nexera-health-section {
+  display: grid;
+  gap: 1rem;
+  border-radius: 1.35rem;
+  padding: 1rem;
+}
+
+.nexera-health-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.nexera-health-section-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.nexera-health-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.nexera-health-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.025);
+  padding: 0.85rem;
+}
+
+.nexera-health-row-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.nexera-health-row h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.nexera-health-row p {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.nexera-health-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.nexera-health-meta span {
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  padding: 0.32rem 0.55rem;
+}
+
+.nexera-health-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 1.25rem;
+  color: var(--text-secondary);
+  padding: 1rem;
+}
+
+.nexera-console-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.nexera-console-hero-actions {
+  display: flex;
+  align-self: start;
+  justify-self: start;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.nexera-wizard-stack .nexera-console-hero-actions {
+  min-width: min(100%, 26rem);
+  min-height: 3rem;
+}
+
+.nexera-wizard-stack .nexera-console-hero-actions .nexera-button {
+  flex: 0 0 auto;
+  min-height: 3rem;
+  min-width: 8rem;
+  white-space: nowrap;
+}
+
+.nexera-wizard-stack .nexera-console-hero-actions .nexera-button-primary {
+  min-width: 12.5rem;
+}
+
+.nexera-wizard-stack .nexera-console-hero-actions .nexera-badge {
+  min-height: 2rem;
+  min-width: 6.75rem;
+}
+
+.nexera-docs-stack {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 1.5rem;
+}
+
+.nexera-docs-card,
+.nexera-docs-home-hero,
+.nexera-docs-code-panel {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(22px);
+}
+
+.nexera-docs-card,
+.nexera-docs-home-hero {
+  border-radius: 1.75rem;
+  padding: 1.5rem;
+}
+
+.nexera-docs-home-hero {
+  border-radius: 2rem;
+  padding: 2rem;
+}
+
+.nexera-docs-code-panel {
+  border-radius: 1.4rem;
+  background: rgba(5, 7, 9, 0.6);
+  padding: 1.25rem;
+}
+
+.nexera-docs-card *,
+.nexera-docs-home-hero *,
+.nexera-docs-code-panel * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.nexera-docs-card p,
+.nexera-docs-card summary,
+.nexera-docs-card code,
+.nexera-docs-home-hero p,
+.nexera-docs-home-hero h1,
+.nexera-docs-code-panel p,
+.nexera-docs-code-panel code {
+  overflow-wrap: anywhere;
+}
+
+.nexera-docs-card details {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.nexera-docs-code-panel pre,
+.nexera-code-snippet {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nexera-docs-code-panel code {
+  white-space: inherit;
+}
+
+.nexera-docs-title {
+  margin: 1rem 0 0;
+  max-width: 64rem;
+  color: var(--text-primary);
+  font-size: 2.5rem;
+  font-weight: 650;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.nexera-docs-endpoint-box {
+  margin-top: 1.25rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  background: rgba(5, 7, 9, 0.65);
+  padding: 1rem;
+}
+
+.nexera-dashboard-toolbar {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  box-shadow: var(--shadow-sm);
+  padding: 1.05rem;
+}
+
+.nexera-dashboard-toolbar-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(250px, 0.65fr);
+  gap: 1rem;
+  align-items: end;
+}
+
+.nexera-toolbar-field {
+  margin: 0;
+}
+
+.nexera-toolbar-field .nexera-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.nexera-toolbar-field .nexera-input {
+  min-height: 3.3rem;
+}
+
+.nexera-basic-panel {
+  gap: 1.15rem;
+}
+
+.nexera-basic-main {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-basic-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.nexera-basic-section {
+  display: grid;
+  gap: 1rem;
+  padding-top: 0.25rem;
+}
+
+.nexera-basic-section-head {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.nexera-basic-section-head h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.nexera-basic-field {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.nexera-basic-label {
+  min-height: 1.45rem;
+  display: flex;
+  align-items: flex-end;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.nexera-basic-input {
+  width: 100%;
+  min-height: 3.3rem;
+  padding-inline: 1rem;
+  padding-block: 0.95rem;
+  border-radius: 1rem;
+}
+
+.nexera-basic-actions {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.nexera-basic-action-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.nexera-basic-action-group .nexera-button {
+  min-width: 8.5rem;
+}
+
+.nexera-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.nexera-signing-summary-grid {
+  grid-template-columns: minmax(18rem, 2fr) minmax(8rem, 0.75fr) minmax(14rem, 1.2fr);
+}
+
+.nexera-integration-summary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nexera-summary-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1rem;
+  min-width: 0;
+}
+
+.nexera-summary-card span,
+.nexera-summary-card strong {
+  display: block;
+}
+
+.nexera-summary-card span {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin-bottom: 0.45rem;
+}
+
+.nexera-summary-card strong {
+  font-size: 1rem;
+  color: var(--text-primary);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.nexera-app-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.nexera-app-card,
+.nexera-wizard-panel,
+.nexera-empty-state-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)), var(--bg-glass);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(22px);
+}
+
+.nexera-app-card {
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nexera-app-card.is-loading {
+  min-height: 14rem;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.nexera-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nexera-card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.nexera-card-title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.nexera-card-subtitle {
+  margin: 0.45rem 0 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.nexera-card-icon,
+.nexera-empty-icon {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 166, 114, 0.14);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.nexera-app-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nexera-app-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.nexera-app-status-item {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.025);
+  padding: 0.72rem 0.78rem;
+  min-width: 0;
+}
+
+.nexera-app-status-item > span {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.nexera-app-status-item .nexera-badge {
+  justify-content: flex-start;
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.nexera-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 0.36rem 0.68rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: normal;
+}
+
+.nexera-badge-neutral {
+  border-color: var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+}
+
+.nexera-badge-success {
+  border-color: rgba(30, 166, 114, 0.3);
+  background: rgba(30, 166, 114, 0.12);
+  color: var(--accent-hover);
+}
+
+.nexera-badge-warning {
+  border-color: rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+
+.nexera-badge-info {
+  border-color: rgba(59, 130, 246, 0.28);
+  background: rgba(59, 130, 246, 0.12);
+  color: #93c5fd;
+}
+
+.nexera-badge-danger {
+  border-color: rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+.nexera-progress-block {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.nexera-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.nexera-progress-header strong {
+  color: var(--text-primary);
+}
+
+.nexera-progress-track {
+  height: 0.65rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+}
+
+.nexera-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), #42d7a0);
+  box-shadow: 0 0 22px rgba(30, 166, 114, 0.35);
+}
+
+.nexera-flag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.nexera-flag {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  padding: 0.7rem 0.8rem;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.nexera-flag.is-complete {
+  border-color: rgba(30, 166, 114, 0.25);
+  background: rgba(30, 166, 114, 0.08);
+  color: var(--text-primary);
+}
+
+.nexera-flag strong,
+.nexera-flag small {
+  display: block;
+}
+
+.nexera-flag strong {
+  font-size: 0.82rem;
+}
+
+.nexera-flag small {
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: inherit;
+}
+
+.nexera-card-actions,
+.nexera-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.nexera-email-skip-card {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+}
+
+.nexera-card-action-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.nexera-empty-state-card {
+  width: 100%;
+  max-width: none;
+  padding: 2rem;
+  text-align: center;
+  display: grid;
+  place-items: center;
+  gap: 0.8rem;
+}
+
+.nexera-empty-state-card h2 {
+  margin: 0;
+  font-size: 1.55rem;
+}
+
+.nexera-empty-state-card p {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--text-secondary);
+  line-height: 1.75;
+}
+
+.nexera-cta-button {
+  min-width: 12.5rem;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+
+.nexera-console-note,
+.nexera-inline-note,
+.nexera-inline-placeholder {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.nexera-console-note {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nexera-console-note > * {
+  min-width: 0;
+}
+
+.nexera-profile-email-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.6rem;
+  row-gap: 0.2rem;
+}
+
+.nexera-profile-email-note svg {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.nexera-profile-email-note strong {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--text-primary);
+}
+
+.nexera-profile-email-note span {
+  grid-column: 2;
+  grid-row: 2;
+  overflow-wrap: anywhere;
+}
+
+.nexera-inline-note {
+  font-size: 0.88rem;
+}
+
+.nexera-wizard-topbar {
+  display: grid;
+  grid-template-columns: max-content minmax(13rem, 1fr);
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nexera-wizard-topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  min-height: 3.05rem;
+}
+
+.nexera-wizard-topbar-actions .nexera-button {
+  min-width: 13rem;
+  min-height: 3.05rem;
+  white-space: nowrap;
+}
+
+.nexera-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 1rem;
+  background: var(--bg-glass);
+  padding: 0.85rem 1rem;
+  color: var(--text-primary);
+  min-height: 3.05rem;
+  white-space: nowrap;
+}
+
+.nexera-back-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.nexera-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.nexera-step-pill {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.75rem;
+  color: var(--text-secondary);
+  text-align: left;
+  display: grid;
+  grid-template-rows: 1.75rem minmax(1rem, auto);
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 4.65rem;
+}
+
+.nexera-step-pill span {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.nexera-step-pill strong {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.nexera-step-pill.is-active {
+  border-color: var(--border-accent);
+  background: rgba(30, 166, 114, 0.12);
+  color: var(--text-primary);
+}
+
+.nexera-step-pill.is-complete {
+  border-color: rgba(30, 166, 114, 0.28);
+}
+
+.nexera-wizard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.nexera-wizard-single {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  width: 100%;
+}
+
+.nexera-wizard-main,
+.nexera-wizard-side {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-summary-grid-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nexera-dashboard-hero.nexera-billing-hero {
+  max-width: none;
+  width: 100%;
+}
+
+.nexera-billing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.nexera-billing-main,
+.nexera-billing-side {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-billing-summary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nexera-success-banner,
+.nexera-warning-banner,
+.nexera-danger-banner {
+  border-color: transparent;
+}
+
+.nexera-success-banner {
+  border-color: rgba(30, 166, 114, 0.28);
+  background: rgba(30, 166, 114, 0.12);
+  color: var(--text-primary);
+}
+
+.nexera-warning-banner {
+  border-color: rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--text-primary);
+}
+
+.nexera-danger-banner {
+  border-color: rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--text-primary);
+}
+
+.nexera-billing-payment-list,
+.nexera-billing-invoice-list,
+.nexera-billing-usage-list,
+.nexera-billing-app-list,
+.nexera-billing-link-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.nexera-billing-payment-card,
+.nexera-billing-invoice-card,
+.nexera-billing-usage-card,
+.nexera-billing-tier-card,
+.nexera-billing-app-card,
+.nexera-billing-linked-app {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.nexera-billing-invoice-card {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nexera-billing-invoice-card.is-selected {
+  border-color: var(--border-accent);
+  background: rgba(30, 166, 114, 0.08);
+}
+
+.nexera-billing-payment-card-head,
+.nexera-billing-invoice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.nexera-billing-payment-card p,
+.nexera-billing-invoice-head p,
+.nexera-billing-app-card p {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+}
+
+.nexera-billing-chip-list,
+.nexera-billing-linked-actions,
+.nexera-billing-method-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.nexera-billing-method-actions {
+  justify-content: flex-start;
+}
+
+.nexera-billing-method-actions .nexera-input {
+  min-width: 13rem;
+  width: auto;
+}
+
+.nexera-billing-linked-app,
+.nexera-billing-app-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.nexera-billing-linked-app small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+}
+
+.nexera-billing-app-link-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.nexera-billing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.nexera-billing-row span {
+  color: var(--text-muted);
+}
+
+.nexera-billing-row strong {
+  text-align: right;
+}
+
+.nexera-billing-invoice-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+}
+
+.nexera-billing-table {
+  width: 100%;
+  min-width: 46rem;
+  border-collapse: collapse;
+}
+
+.nexera-billing-table th,
+.nexera-billing-table td {
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.nexera-billing-table th {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.nexera-billing-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.nexera-billing-usage-subgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.nexera-billing-usage-mini {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  padding: 0.7rem 0.8rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.nexera-billing-usage-mini span,
+.nexera-billing-usage-mini strong {
+  display: block;
+}
+
+.nexera-billing-usage-mini span {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  margin-bottom: 0.2rem;
+}
+
+.nexera-billing-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.nexera-wizard-panel {
+  padding: 1.2rem;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nexera-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nexera-panel-header h2 {
+  margin: 0.3rem 0 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.nexera-setup-handoff-header {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nexera-setup-handoff-copy-block {
+  display: grid;
+  gap: 0.55rem;
+  min-width: min(100%, 28rem);
+  max-width: 58rem;
+  flex: 1 1 32rem;
+}
+
+.nexera-setup-handoff-copy-block h2 {
+  margin: 0;
+}
+
+.nexera-setup-handoff-copy {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  font-size: 0.95rem;
+  max-width: 64rem;
+}
+
+.nexera-setup-handoff-copy code {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.55rem;
+  padding: 0.1rem 0.35rem;
+}
+
+.nexera-setup-download-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.nexera-platform-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.nexera-validation-mode-grid .nexera-platform-card {
+  min-height: 10.5rem;
+}
+
+.nexera-platform-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary);
+  padding: 1rem;
+  display: grid;
+  gap: 0.55rem;
+  text-align: left;
+}
+
+.nexera-platform-card:hover,
+.nexera-platform-card.is-selected {
+  border-color: var(--border-accent);
+  background: rgba(30, 166, 114, 0.08);
+}
+
+.nexera-platform-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.9rem;
+  background: rgba(30, 166, 114, 0.12);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nexera-platform-card strong {
+  font-size: 0.98rem;
+}
+
+.nexera-platform-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.nexera-form-grid,
+.nexera-role-editor-grid-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.nexera-form-grid > .nexera-field + .nexera-field,
+.nexera-role-editor-grid-two > .nexera-field + .nexera-field {
+  margin-top: 0;
+}
+
+.nexera-form-field {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--text-primary);
+}
+
+.nexera-form-field > span {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.nexera-form-field small,
+.nexera-inline-error {
+  color: var(--danger-text);
+  line-height: 1.45;
+}
+
+.nexera-form-field select.nexera-input,
+.nexera-form-field input.nexera-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.nexera-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.95rem 1rem;
+  color: var(--text-secondary);
+}
+
+.nexera-toggle.is-disabled {
+  opacity: 0.62;
+}
+
+.nexera-toggle input {
+  margin-top: 0.2rem;
+  accent-color: var(--accent);
+}
+
+.nexera-toggle strong {
+  display: block;
+  color: var(--text-primary);
+}
+
+.nexera-toggle small {
+  display: block;
+  margin-top: 0.2rem;
+  line-height: 1.5;
+}
+
+.nexera-email-skip-toggle.nexera-toggle {
+  align-items: center;
+}
+
+.nexera-email-skip-toggle.nexera-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+.nexera-email-skip-toggle.nexera-toggle small {
+  margin-top: 0.15rem;
+}
+
+.nexera-validation-summary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nexera-validation-settings-grid,
+.nexera-validation-ttl-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-validation-settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nexera-validation-ttl-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.nexera-radio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.nexera-role-card {
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary);
+  border-radius: 1.3rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+
+.nexera-role-card:hover,
+.nexera-role-card.role-card-active {
+  border-color: var(--border-accent);
+  background: rgba(30, 166, 114, 0.1);
+  transform: translateY(-2px);
+}
+
+.nexera-role-card strong {
+  font-size: 0.98rem;
+}
+
+.nexera-role-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.nexera-role-create {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-role-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.nexera-role-code-field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 7rem;
+}
+
+.nexera-role-code-field span {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.nexera-role-code-field strong {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--border-accent);
+  background: rgba(30, 166, 114, 0.1);
+  color: var(--text-primary);
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+}
+
+.nexera-role-create-grid {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.nexera-role-create-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.nexera-role-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-wizard-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-role-editor {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nexera-role-editor-header p {
+  margin: 0.4rem 0 0;
+  color: var(--text-secondary);
+}
+
+.nexera-role-editor-header p strong {
+  overflow-wrap: anywhere;
+}
+
+.nexera-role-title-row h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.nexera-time-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 0.8rem;
+}
+
+.nexera-role-editor-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-role-editor-timeout-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-role-editor-timeout-layout.is-single {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.nexera-role-editor-timeout-layout.is-both {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nexera-role-editor-timeouts {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nexera-role-editor-timeouts.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nexera-role-editor-timeouts.is-both {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nexera-role-editor-toggle-slot {
+  display: flex;
+  min-width: 0;
+}
+
+.nexera-role-editor-toggle-slot .nexera-toggle {
+  width: 100%;
+}
+
+.nexera-role-editor-toggle-slot.is-single {
+  align-self: start;
+}
+
+.nexera-role-editor-toggle-slot.is-single .nexera-toggle {
+  min-height: 0;
+}
+
+.nexera-role-editor-toggle-slot.is-both {
+  width: 100%;
+}
+
+.nexera-split-toggle {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.nexera-split-toggle-header {
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.4;
+  padding-left: 0.1rem;
+}
+
+.nexera-split-toggle-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem 1rem;
+}
+
+.nexera-split-toggle-card input {
+  margin-top: 0;
+  align-self: center;
+}
+
+.nexera-split-toggle-card span {
+  min-width: 0;
+}
+
+.nexera-split-toggle-card small {
+  margin-top: 0.15rem;
+  line-height: 1.35;
+}
+
+.nexera-role-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.nexera-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.nexera-email-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-email-template-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.nexera-email-template-panel {
+  position: relative;
+}
+
+.nexera-email-template-save {
+  position: absolute;
+  top: 1.85rem;
+  right: 1.85rem;
+  z-index: 2;
+}
+
+.nexera-email-template-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  align-items: end;
+}
+
+.nexera-email-template-heading {
+  min-width: 0;
+}
+
+.nexera-email-template-preview-heading {
+  justify-self: start;
+}
+
+.nexera-email-editor-panel,
+.nexera-email-preview-panel {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.nexera-email-editor-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nexera-email-code-frame {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.nexera-email-preview-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.nexera-settings-main,
+.nexera-settings-side {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-settings-side > .nexera-wizard-panel {
+  height: 100%;
+}
+
+.nexera-preview-shell {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: clamp(22rem, 48vw, 32rem);
+}
+
+.nexera-preview-state {
+  width: 100%;
+  height: 100%;
+}
+
+.nexera-preview-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: #ffffff;
+}
+
+.nexera-code-area {
+  min-height: 18rem;
+  resize: vertical;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  line-height: 1.65;
+}
+
+.nexera-email-code-area {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: clamp(26rem, 54vw, 36rem);
+  font-size: 0.66rem;
+  line-height: 1.45;
+  resize: none;
+}
+
+.nexera-preview-mode-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.nexera-preview-mode-card {
+  min-height: 100%;
+  text-align: left;
+  align-items: flex-start;
+}
+
+.nexera-preview-chip {
+  align-items: flex-start;
+}
+
+.nexera-email-summary,
+.nexera-activate-summary,
+.nexera-summary-stack {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.nexera-inline-placeholder {
+  border: 1px dashed var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 0.95rem 1rem;
+}
+
+.nexera-inline-placeholder.nexera-icon-callout {
+  align-items: center;
+}
+
+.nexera-inline-placeholder.nexera-icon-callout svg {
+  flex-shrink: 0;
+}
+
+.nexera-inline-placeholder.is-warning {
+  border-color: rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.nexera-inline-placeholder.is-success {
+  border-color: rgba(30, 166, 114, 0.28);
+  background: rgba(30, 166, 114, 0.08);
+  color: var(--text-primary);
+}
+
+.nexera-textarea {
+  min-height: 8.5rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.nexera-social-provider-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.nexera-social-provider-card {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1.1rem;
+}
+
+.nexera-social-provider-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.nexera-social-provider-title h2 {
+  margin: 0;
+}
+
+.nexera-social-provider-guidance {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.nexera-social-provider-guidance span {
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.nexera-social-provider-guidance code {
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  padding: 0.55rem 0.65rem;
+}
+
+.nexera-social-provider-guidance ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.nexera-social-provider-guidance li + li {
+  margin-top: 0.25rem;
+}
+
+.nexera-social-check-note {
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  display: grid;
+  gap: 0.3rem;
+  line-height: 1.5;
+  padding: 0.75rem 0.85rem;
+}
+
+.nexera-social-check-note strong {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.nexera-social-check-note p {
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  margin: 0;
+}
+
+.nexera-social-check-note.is-success {
+  border-color: rgba(30, 166, 114, 0.28);
+  background: rgba(30, 166, 114, 0.08);
+}
+
+.nexera-social-check-note.is-warning {
+  border-color: rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.nexera-social-check-note.is-danger {
+  border-color: rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.nexera-social-check-note.is-neutral {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.nexera-social-provider-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.nexera-secret-panel {
+  display: grid;
+  gap: 0.85rem;
+  border: 1px solid rgba(30, 166, 114, 0.24);
+  border-radius: 1.2rem;
+  background: rgba(30, 166, 114, 0.08);
+  padding: 1rem;
+}
+
+.nexera-credential-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.nexera-secret-panel-test {
+  border-color: rgba(59, 130, 246, 0.26);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.nexera-scoped-secret-panel {
+  border-color: rgba(14, 165, 233, 0.28);
+  background: rgba(14, 165, 233, 0.07);
+}
+
+.nexera-secret-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.nexera-secret-row-prominent {
+  border: 1px solid rgba(14, 165, 233, 0.22);
+  border-radius: 0.85rem;
+  background: rgba(2, 132, 199, 0.08);
+  padding: 0.85rem;
+}
+
+.nexera-secret-value-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.nexera-secret-row span {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.nexera-secret-row strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: break-all;
+  line-height: 1.55;
+}
+
+.nexera-api-key-id-value {
+  color: var(--text-primary);
+  font-size: 1.05rem;
+}
+
+.nexera-secret-copy-button {
+  flex: 0 0 auto;
+}
+
+.nexera-secret-verify-form {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+}
+
+.nexera-secret-verify-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.nexera-secret-verify-bar .nexera-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.nexera-secret-verify-status {
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.nexera-secret-verify-status.is-match {
+  color: var(--accent-hover);
+}
+
+.nexera-secret-verify-status.is-mismatch,
+.nexera-secret-verify-status.is-error {
+  color: var(--danger-text);
+}
+
+.nexera-scoped-scope-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.nexera-scoped-scope-list span {
+  border: 1px solid rgba(14, 165, 233, 0.24);
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.08);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.2;
+  padding: 0.35rem 0.55rem;
+}
+
+.nexera-scoped-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.75rem;
+}
+
+.nexera-scoped-actions > span {
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nexera-integration-values,
+.nexera-api-key-list,
+.nexera-key-status-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.nexera-integration-row,
+.nexera-api-key-row,
+.nexera-key-status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  align-items: center;
+  gap: 0.8rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  background: var(--bg-glass);
+  padding: 0.85rem 1rem;
+}
+
+.nexera-key-status-row {
+  grid-template-columns: minmax(18rem, 1fr) max-content minmax(12rem, max-content);
+}
+
+.nexera-integration-row {
+  grid-template-columns: minmax(8rem, 0.42fr) minmax(0, 1fr) auto;
+}
+
+.nexera-integration-row > span,
+.nexera-key-status-row > span,
+.nexera-api-key-row span,
+.nexera-api-key-row small,
+.nexera-key-status-row small {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.nexera-integration-row strong,
+.nexera-key-status-row strong,
+.nexera-api-key-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nexera-api-key-row .nexera-badge {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+}
+
+.nexera-key-status-row > span {
+  justify-self: start;
+  width: max-content;
+}
+
+.nexera-key-status-row small {
+  justify-self: end;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.nexera-api-key-meta {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.nexera-api-key-meta span,
+.nexera-api-key-meta small {
+  display: block;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.nexera-api-key-row .nexera-card-action-group {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.nexera-api-key-row .nexera-button {
+  min-width: 6.8rem;
+  padding: 0.78rem 0.95rem;
+  white-space: nowrap;
+}
+
+.nexera-api-key-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(10rem, 0.6fr);
+  gap: 1rem;
+}
+
+.nexera-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.nexera-scope-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  background: var(--bg-glass);
+  color: var(--text-secondary);
+  padding: 0.75rem 0.85rem;
+}
+
+.nexera-scope-chip.is-selected {
+  border-color: rgba(30, 166, 114, 0.48);
+  background: rgba(30, 166, 114, 0.1);
+  color: var(--text-primary);
+}
+
+.nexera-scope-chip input {
+  accent-color: var(--accent);
+}
+
+.nexera-code-snippet {
+  max-height: 28rem;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.9rem;
+  background: rgba(3, 8, 15, 0.72);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  margin: 0;
+  padding: 1rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nexera-loading-panel {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  justify-content: center;
+  min-height: 20rem;
+  color: var(--text-secondary);
+}
+
+.nexera-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.nexera-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.nexera-checklist svg {
+  margin-top: 0.15rem;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.auth-card {
+  border-radius: 2rem;
+  overflow: hidden;
+}
+
+.auth-card-header {
+  padding: 1.8rem 2rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(12, 17, 18, 0.94), rgba(9, 13, 14, 0.88));
+}
+
+.auth-card-header h1 {
+  margin: 0.9rem 0 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1;
+}
+
+.auth-card-header p {
+  margin: 0.9rem 0 0;
+  max-width: 42rem;
+  line-height: 1.7;
+}
+
+.auth-card-body,
+.auth-card-footer {
+  padding: 1.5rem 2rem 2rem;
+}
+
+.auth-card-footer {
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.auth-card-footer p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.auth-card-footer a {
+  color: var(--accent);
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-section {
+  border-radius: 1.5rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass-strong);
+  padding: 1.25rem;
+}
+
+.auth-section-muted {
+  background: var(--bg-glass);
+}
+
+.auth-section-heading {
+  margin-bottom: 1rem;
+}
+
+.auth-section-heading p {
+  margin: 0.35rem 0 0;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.role-card {
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary);
+  border-radius: 1.3rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.role-card:hover,
+.role-card-active {
+  border-color: var(--border-accent);
+  background: rgba(30, 166, 114, 0.1);
+  transform: translateY(-2px);
+}
+
+.role-card-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.role-card-label {
+  font-weight: 700;
+}
+
+.role-card-description {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.nexera-field {
+  display: block;
+}
+
+.nexera-field + .nexera-field {
+  margin-top: 1rem;
+}
+
+.nexera-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.nexera-input-wrap {
+  position: relative;
+  display: block;
+}
+
+.nexera-input {
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  color: var(--text-primary);
+  padding: 0.95rem 1rem;
+  transition: 180ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+.nexera-input::placeholder {
+  color: var(--text-muted);
+}
+
+.nexera-input:focus {
+  outline: none;
+  border-color: var(--border-accent);
+  box-shadow: 0 0 0 4px rgba(30, 166, 114, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+.field-icon-button,
+.field-static-icon {
+  position: absolute;
+  top: 50%;
+  right: 0.95rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.field-icon-button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nexera-error {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--danger-text);
+  font-size: 0.86rem;
+}
+
+.auth-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(239, 68, 68, 0.26);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  padding: 0.9rem 1rem;
+  line-height: 1.55;
+}
+
+.auth-error-banner > * {
+  min-width: 0;
+}
+
+.auth-info-block {
+  color: var(--text-secondary);
+}
+
+.auth-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.auth-info-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+}
+
+.auth-info-row strong {
+  display: block;
+  color: var(--text-primary);
+}
+
+.auth-info-row p,
+.auth-highlight-copy {
+  margin: 0.35rem 0 0;
+  line-height: 1.7;
+}
+
+.auth-highlight-copy {
+  margin: 0;
+}
+
+.auth-actions-block {
+  margin-top: 1rem;
+}
+
+.auth-security-note {
+  margin: 0.8rem 0 0;
+  text-align: center;
+  font-size: 0.88rem;
+}
+
+.nexera-button {
+  border: 0;
+  border-radius: 1rem;
+  padding: 0.95rem 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: 180ms ease;
+  min-width: 0;
+  text-align: center;
+}
+
+.nexera-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.nexera-button-primary {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 18px 40px rgba(30, 166, 114, 0.24);
+}
+
+.nexera-button-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.nexera-wizard-topbar-actions .nexera-button:hover:not(:disabled),
+.nexera-wizard-stack .nexera-console-hero-actions .nexera-button:hover:not(:disabled) {
+  transform: none;
+}
+
+.nexera-button-ghost {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.nexera-button-ghost:hover:not(:disabled) {
+  border-color: var(--border-accent);
+  color: var(--accent);
+}
+
+.nexera-button-danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+.nexera-button-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.48);
+  color: #ffffff;
+}
+
+.auth-submit {
+  width: 100%;
+  border-radius: 1rem;
+}
+
+.loading-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.loading-card {
+  border-radius: 1.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.console-page {
+  width: min(100%, 90rem);
+}
+
+.console-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+}
+
+.console-hero h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  line-height: 1;
+}
+
+.console-user-chip {
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+}
+
+.console-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.console-grid-single {
+  grid-template-columns: 1fr;
+}
+
+.metric-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.metric-card,
+.event-row,
+.app-row {
+  padding: 1rem;
+}
+
+.event-list,
+.app-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.event-row,
+.app-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.event-row p,
+.app-row p {
+  margin: 0.25rem 0 0;
+}
+
+.empty-state {
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .landing-hero-card,
+  .landing-cta-card,
+  .console-hero,
+  .console-grid,
+  .nexera-console-hero,
+  .nexera-wizard-grid {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+
+  .landing-feature-row {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-summary-grid,
+  .nexera-summary-grid-three,
+  .nexera-validation-summary-grid,
+  .nexera-validation-settings-grid,
+  .nexera-validation-ttl-grid,
+  .nexera-app-status-grid,
+  .nexera-app-list,
+  .nexera-platform-grid,
+  .nexera-api-key-builder,
+  .nexera-credential-grid,
+  .nexera-scope-grid,
+  .nexera-health-summary-grid,
+  .nexera-billing-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-billing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-dashboard-toolbar-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-basic-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-email-template-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-email-template-header {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .nexera-email-template-save {
+    position: static;
+    width: fit-content;
+    margin-bottom: 1rem;
+  }
+
+  .nexera-preview-mode-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nexera-console-hero-actions {
+    justify-self: start;
+    width: 100%;
+  }
+
+  .nexera-console-hero-actions .nexera-button,
+  .nexera-wizard-topbar-actions .nexera-button {
+    flex: 1 1 12rem;
+  }
+
+  .nexera-wizard-stack .nexera-console-hero-actions {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 1023px) {
+  .nexera-app-main {
+    padding: 0.5rem;
+  }
+
+  .nexera-app-content {
+    border-radius: 1.35rem;
+  }
+
+  .nexera-app-scroll {
+    padding: 5rem 1rem 1rem;
+  }
+
+  .nexera-dashboard-title,
+  .nexera-docs-title {
+    font-size: 2.15rem;
+    line-height: 1.08;
+  }
+
+  .nexera-docs-home-hero h1 {
+    font-size: 2.35rem;
+    line-height: 1.02;
+  }
+}
+
+@media (max-width: 768px) {
+  .landing-page,
+  .auth-shell,
+  .console-page {
+    padding: 1rem;
+  }
+
+  .landing-navbar {
+    padding-top: 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .landing-navbar-actions,
+  .landing-actions,
+  .landing-cta-actions {
+    width: 100%;
+  }
+
+  .landing-nav-link,
+  .landing-nav-cta,
+  .landing-primary-action,
+  .landing-secondary-action {
+    flex: 1 1 auto;
+  }
+
+  .landing-hero-card,
+  .landing-cta-card,
+  .auth-card-header,
+  .auth-card-body,
+  .auth-card-footer {
+    padding-left: 1.2rem;
+    padding-right: 1.2rem;
+  }
+
+  .landing-metric-grid,
+  .metric-grid,
+  .role-grid,
+  .nexera-summary-grid,
+  .nexera-summary-grid-three,
+  .nexera-validation-summary-grid,
+  .nexera-validation-settings-grid,
+  .nexera-validation-ttl-grid,
+  .nexera-app-list,
+  .nexera-platform-grid,
+  .nexera-form-grid,
+  .nexera-role-editor-grid-two,
+  .nexera-app-status-grid,
+  .nexera-flag-grid,
+  .nexera-api-key-builder,
+  .nexera-scope-grid,
+  .nexera-billing-summary-grid,
+  .nexera-billing-tier-grid,
+  .nexera-billing-usage-subgrid,
+  .nexera-billing-app-link-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-card-footer {
+    align-items: stretch;
+  }
+
+  .nexera-console-hero {
+    align-items: stretch;
+  }
+
+  .nexera-dashboard-title,
+  .nexera-docs-title {
+    font-size: 1.85rem;
+  }
+
+  .nexera-dashboard-copy {
+    line-height: 1.65;
+  }
+
+  .nexera-docs-stack {
+    gap: 1rem;
+  }
+
+  .nexera-docs-card,
+  .nexera-docs-home-hero,
+  .nexera-docs-code-panel {
+    border-radius: 1.15rem;
+    padding: 1rem;
+  }
+
+  .nexera-docs-home-hero h1 {
+    font-size: 2rem;
+    line-height: 1.05;
+  }
+
+  .nexera-docs-code-panel pre,
+  .nexera-code-snippet {
+    font-size: 0.76rem;
+    line-height: 1.65;
+  }
+
+  .nexera-mobile-nav {
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .nexera-sidebar {
+    top: 0.5rem;
+    left: 0.5rem;
+    width: calc(100vw - 1rem);
+    height: calc(100vh - 1rem);
+    height: calc(100dvh - 1rem);
+    border-radius: 0.9rem;
+  }
+
+  .nexera-dashboard-toolbar-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .nexera-dashboard-toolbar-compact {
+    gap: 0.75rem;
+  }
+
+  .nexera-card-header,
+  .nexera-panel-header,
+  .nexera-card-actions,
+  .nexera-panel-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .nexera-console-hero-actions,
+  .nexera-wizard-topbar,
+  .nexera-wizard-topbar-actions,
+  .nexera-panel-actions,
+  .nexera-role-editor-actions {
+    width: 100%;
+  }
+
+  .nexera-console-hero-actions,
+  .nexera-wizard-topbar-actions,
+  .nexera-panel-actions,
+  .nexera-role-editor-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-console-hero-actions .nexera-button,
+  .nexera-wizard-topbar .nexera-button,
+  .nexera-wizard-topbar .nexera-back-link,
+  .nexera-wizard-topbar-actions .nexera-button,
+  .nexera-panel-actions .nexera-button,
+  .nexera-role-editor-actions .nexera-button,
+  .nexera-cta-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .nexera-wizard-topbar {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-wizard-topbar-actions,
+  .nexera-wizard-stack .nexera-console-hero-actions {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .nexera-wizard-stack .nexera-console-hero-actions .nexera-button,
+  .nexera-wizard-stack .nexera-console-hero-actions .nexera-button-primary {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .nexera-stepper {
+    display: flex;
+    grid-template-columns: none;
+    gap: 0.7rem;
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nexera-step-pill {
+    flex: 0 0 min(13rem, 76vw);
+    scroll-snap-align: start;
+  }
+
+  .nexera-radio-grid,
+  .nexera-settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-email-template-grid,
+  .nexera-preview-mode-row {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-email-template-header {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .nexera-preview-shell {
+    min-height: 20rem;
+  }
+
+  .nexera-email-code-area {
+    min-height: 18rem;
+  }
+
+  .nexera-card-action-group {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .nexera-card-action-group .nexera-button {
+    width: 100%;
+  }
+
+  .nexera-dashboard-toolbar-actions .nexera-button {
+    width: 100%;
+  }
+
+  .nexera-basic-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-basic-action-group {
+    width: 100%;
+  }
+
+  .nexera-basic-action-group .nexera-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .nexera-empty-state-card {
+    padding: 1.25rem;
+  }
+
+  .nexera-secret-value-row {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-secret-verify-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-secret-copy-button {
+    width: 100%;
+  }
+
+  .nexera-scoped-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .nexera-user-chip {
+    overflow-wrap: anywhere;
+  }
+
+  .nexera-input,
+  .nexera-code-area {
+    font-size: 1rem;
+  }
+
+  .nexera-time-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-role-editor-timeout-layout.is-single {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-role-editor-timeouts.is-both,
+  .nexera-role-editor-timeouts.is-single {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-billing-payment-card-head,
+  .nexera-billing-invoice-head,
+  .nexera-billing-linked-app,
+  .nexera-billing-app-card,
+  .nexera-billing-row,
+  .nexera-card-action-group {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .nexera-billing-linked-app,
+  .nexera-billing-app-card {
+    grid-template-columns: 1fr;
+  }
+
+  .nexera-integration-row,
+  .nexera-api-key-row,
+  .nexera-key-status-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .nexera-billing-chip-list,
+  .nexera-billing-linked-actions,
+  .nexera-billing-method-actions {
+    justify-content: flex-start;
+  }
+
+  .nexera-billing-method-actions .nexera-input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .section-kicker {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+  }
+
+  .nexera-app-main {
+    padding: 0.35rem;
+  }
+
+  .nexera-app-content {
+    border-radius: 1rem;
+  }
+
+  .nexera-app-scroll {
+    padding: 4.75rem 0.75rem 0.75rem;
+  }
+
+  .nexera-dashboard-title,
+  .nexera-docs-title {
+    font-size: 1.65rem;
+  }
+
+  .nexera-docs-home-hero h1 {
+    font-size: 1.82rem;
+  }
+
+  .nexera-docs-card,
+  .nexera-docs-home-hero,
+  .nexera-docs-code-panel {
+    border-radius: 1rem;
+    padding: 0.85rem;
+  }
+
+  .nexera-docs-card details {
+    border-radius: 0.95rem;
+    padding: 0.95rem;
+  }
+
+  .nexera-docs-code-panel pre,
+  .nexera-code-snippet {
+    font-size: 0.7rem;
+    line-height: 1.6;
+  }
+
+  .nexera-health-row,
+  .nexera-health-section-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .nexera-health-row .nexera-badge,
+  .nexera-health-section-head .nexera-badge {
+    width: max-content;
+  }
+
+  .nexera-wizard-panel,
+  .nexera-app-card,
+  .nexera-dashboard-toolbar,
+  .nexera-empty-state-card {
+    border-radius: 1.05rem;
+    padding: 0.95rem;
+  }
+
+  .nexera-summary-card,
+  .nexera-app-status-item,
+  .nexera-flag,
+  .nexera-role-editor,
+  .nexera-toggle,
+  .nexera-inline-placeholder,
+  .nexera-console-note {
+    border-radius: 0.95rem;
+    padding: 0.85rem;
+  }
+
+  .nexera-nav-icon-button {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .nexera-button,
+  .nexera-back-link {
+    min-height: 2.9rem;
+    padding: 0.85rem 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .nexera-app-shell {
+    --nexera-shell-gutter: 0.75rem;
+  }
+
+  .nexera-mobile-nav,
+  .nexera-nav-overlay {
+    display: none;
+  }
+
+  .nexera-sidebar {
+    position: fixed;
+    top: var(--nexera-shell-gutter);
+    left: var(--nexera-shell-gutter);
+    z-index: 70;
+    flex: none;
+    width: var(--nexera-nav-width);
+    margin: 0;
+    transform: none;
+    height: calc(100vh - (var(--nexera-shell-gutter) * 2));
+    height: calc(100dvh - (var(--nexera-shell-gutter) * 2));
+  }
+
+  .nexera-app-main {
+    margin-left: calc(var(--nexera-nav-width) + var(--nexera-shell-gutter));
+    width: calc(100% - var(--nexera-nav-width) - var(--nexera-shell-gutter));
+    padding: var(--nexera-shell-gutter);
+  }
+}

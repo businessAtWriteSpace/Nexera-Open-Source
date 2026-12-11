@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Adapt the existing Keynivo watch key to Android's adaptive icon safe area. -->
+    <group
+        android:pivotX="478"
+        android:pivotY="470"
+        android:scaleX="0.84"
+        android:scaleY="0.84"
+        android:translateX="34"
+        android:translateY="42">
+        <path
+            android:fillColor="#1DA171"
+            android:fillType="evenOdd"
+            android:pathData="M546.5,460.5C557.5,437.8 563.2,412.1 563.2,385.5C563.2,288.8 484.8,210.4 388.1,210.4C291.5,210.4 213.1,288.8 213.1,385.5C213.1,482.1 291.5,560.6 388.1,560.6C415.1,560.6 440.8,554.4 463.8,543L517.8,597L499.3,615.5L536.3,652.5L571.7,617.1L607.1,652.5L571.7,687.9L606.9,723.1Q613.8,729.9 623.5,729.9H681.1Q693.5,729.9 702.3,721.1L735.1,688.3Q752.7,670.7 735.1,650.6ZM388.1,305.5C432.3,305.5 468.1,341.3 468.1,385.5C468.1,429.7 432.3,465.5 388.1,465.5C344,465.5 308.1,429.7 308.1,385.5C308.1,341.3 344,305.5 388.1,305.5Z" />
+    </group>
+</vector>

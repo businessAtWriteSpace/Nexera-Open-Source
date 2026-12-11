@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Keynivo Authenticator | Keynivo Privacy Policy</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f4f6f8; --card: #fff; --ink: #17191c; --accent: #087451; --border: #d6dce2; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #050709; --card: #11191a; --ink: #f3f7f5; --accent: #65d9a8; --border: #354544; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
+    main { max-width: 50rem; margin: clamp(1rem, 6vw, 5rem) auto; padding: 0 1rem; }
+    article { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; padding: clamp(1.25rem, 5vw, 3rem); }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+    header p { color: var(--accent); font-weight: 700; margin: 0 0 .5rem; }
+    h1 { font-size: clamp(1.8rem, 6vw, 2.8rem); line-height: 1.16; margin: 0; }
+    h2 { font-size: 1.15rem; line-height: 1.35; margin: 1.8rem 0 .5rem; }
+    section p { margin: 0 0 .85rem; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+  <article>
+    <header>
+      <p>Keynivo Authenticator</p>
+      <h1>Keynivo Privacy Policy</h1>
+    </header>
+    <section>
+      <h2>Who provides Keynivo</h2>
+      <p>WriteSpace Infotech Private Limited provides Keynivo Authenticator and operates its account service through Nexera. This policy explains how we handle information when you use Keynivo and how to contact us about your data.</p>
+    </section>
+    <section>
+      <h2>Account and sign-in information</h2>
+      <p>A Keynivo account is optional in version 1.0.1 and later. When you create one, we use your email address, display name, and Keynivo account identifier to manage your account. If you use email and password, Keynivo sends your credentials over HTTPS and our account service stores a password hash. We use your email address to send a verification code when you sign up.</p>
+      <p>If you choose Google or Apple sign-in where available, the provider handles its sign-in screen and shares an account identifier and available profile information, such as a verified email address and name. We use this information to create your Keynivo account or sign you in. The provider’s privacy policy applies to its sign-in service.</p>
+      <p>We use verification and session records to verify your email, keep you signed in, and protect the service from abuse. Keynivo stores the active account credential in your device’s secure storage.</p>
+    </section>
+    <section>
+      <h2>Authenticator vault and device permissions</h2>
+      <p>Keynivo processes your service names, account labels, setup keys, and generated codes on your device. It stores your vault in encrypted form and keeps the vault key in your device’s protected storage. In version 1.0.1, if you enable app lock in Settings, the operating system handles authentication using your device’s supported security methods, such as its passcode or biometrics.</p>
+      <p>When you scan a setup QR code, Keynivo uses the camera with your permission and reads the setup information on your device. You can enter setup details manually instead. When you copy a code, Keynivo puts it on your device’s clipboard and attempts to clear it after a short time if the clipboard still contains that code.</p>
+      <p>When you transfer authenticators in version 1.0.1, Keynivo creates temporary QR codes containing the selected authenticator details and setup keys. The receiving device scans these codes directly. Keep transfer QR codes private because anyone who scans them can use the selected authenticators.</p>
+      <p>In version 1.0.0, creating a vault requires a Keynivo account and the operating system handles enrolled biometrics to unlock the vault. This version uses a recovery phrase on the device to restore an available encrypted local archive or compatible backup file. If you export the phrase as a PDF or SVG, you choose where to save it. The destination may have its own privacy policy. Keep the phrase private and separate from any backup.</p>
+    </section>
+    <section>
+      <h2>Cloud sync</h2>
+      <p>Cloud sync stores your authenticator entries with your Keynivo account so you can use them on your signed-in devices. Entries include service names, account labels, setup keys, and code settings. Keynivo continues to generate codes on your devices.</p>
+      <p>In version 1.0.1, you turn on Cloud backup separately on each device. In version 1.0.2 and later, Keynivo syncs your vault when you sign in where cloud sync is available, including existing entries in a vault on that device. You can use Keynivo signed out to maintain a local vault and generate codes offline.</p>
+      <p>Keynivo sends synced entries over HTTPS and encrypts them at rest on our servers. Our account service decrypts the entries for retrieval by your authenticated Keynivo devices. If you sign out, the local vault stays on that device and your cloud vault stays with your account. Deleting your Keynivo account removes its cloud vault.</p>
+    </section>
+    <section>
+      <h2>Service operation, sharing, and support</h2>
+      <p>When Keynivo connects to the account or update service, it sends the app version and platform. The service also receives network information, such as the IP address, as part of the request. We use this information to respond, check version compatibility, and help secure the service.</p>
+      <p>On iOS, Firebase Installations may send basic technical information about the device, operating system, and app to Firebase to understand SDK usage. Firebase handles this information without linking it to a user or device identifier.</p>
+      <p>Hosting and email delivery providers process the information needed to operate the service and deliver verification messages. If you contact support, we use your contact details and the information you provide to respond and troubleshoot.</p>
+    </section>
+    <section>
+      <h2>Retention and your choices</h2>
+      <p>We maintain account information to operate your account and protect the service. Email verification codes expire after 10 minutes. Account sessions expire after 30 days unless ended earlier. These limits govern how long each credential can be used.</p>
+      <p>You can request deletion of your Keynivo account from Manage account in the app or on the Keynivo account deletion page on Nexera. We email a one-time code to your registered address before you confirm deletion. Deletion removes the online account and associated server records. The in-app deletion flow also clears the local vault on that device.</p>
+      <p>For up to 10 minutes after deletion, a security record based on keyed hashes prevents sign-ins already in progress from recreating the account. Expired records are removed during later sign-in or deletion activity.</p>
+      <p>You can remove individual authenticator entries in Keynivo and manage camera permission in your device settings. You can clear the local vault while signed out using Delete local data in Manage account. Save the recovery options provided by the services you protect before clearing data or removing the app.</p>
+      <p>For privacy questions or requests about your personal information, contact the operator of this Keynivo service. We may ask you to verify your identity before handling a request. Keep passwords, setup keys, verification codes, and transfer QR codes out of support messages.</p>
+    </section>
+  </article>
+  </main>
+</body>
+</html>

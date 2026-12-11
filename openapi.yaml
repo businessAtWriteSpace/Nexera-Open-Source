@@ -1,0 +1,823 @@
+openapi: 3.1.0
+info:
+  title: Nexera Auth API
+  version: 1.0.0
+  description: |
+    Production v1 API surface for Nexera customer authentication, central validation, local RS256/JWKS verification, OAuth/OIDC flows, and customer-backend integration. Nexera console and platform-admin management APIs are intentionally excluded from this public production spec.
+
+    Nexera uses one active database selected by DB_NAME. Production and testing are separated by API credentials and row-level test markers, not by separate production/test databases. Use Nexera test credentials for Postman, CI, and sandbox browser runs; live credentials should stay on registered production domains.
+
+    Test credentials are accepted by the same public API routes. Read `authClient`, `security.environmentGuard`, and `security.testDataContext` from `/integration/application/config` or `/integration/api-key/validate` to derive the browser auth client ID, token audience, and test-vs-production state from the supplied API key pair. When using test credentials for browser auth mutations, pass the returned test context token in `X-Nexera-Test-Context` or the `testContext` body field so the created user and child auth rows are marked for cleanup.
+
+    Test-created users and dependent auth data are cleaned together after the configured retention window, 7 days by default. Sessions, refresh tokens, issued tokens, authorization codes, validation logs, auth events, usage events, webhook deliveries, pending signups, and social links do not outlive the expired test user.
+
+    Google, Facebook/Meta, and Apple sign up and sign in require configured provider credentials, registered client-domain provider callbacks, and allowlisted callback URLs.
+servers:
+  - url: https://sandbox-api.nexera.example.invalid
+    description: Sandbox/Postman testing
+  - url: https://nexera.example.invalid
+    description: Production
+  - url: http://localhost:5005
+    description: Local development
+tags:
+  - name: Platform
+  - name: Public Auth
+  - name: Sessions
+  - name: Recovery
+  - name: Security
+  - name: OIDC
+  - name: OAuth2
+  - name: Integration Validation
+paths:
+  /public/api/v1/health:
+    get:
+      tags: [Platform]
+      summary: Public liveness check.
+      responses:
+        "200":
+          description: Nexera API health.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { name: { type: string, example: Nexera }, service: { type: string, example: authentication-platform }, status: { type: string, example: ok }, time: { type: string, format: date-time } }
+        default: { $ref: "#/components/responses/Error" }
+  /public/api/v1/version:
+    get:
+      tags: [Platform]
+      summary: Public API version and mount paths.
+      responses:
+        "200":
+          description: Nexera API version metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { name: { type: string, example: Nexera }, version: { type: string, example: 0.1.0 }, apiPrefix: { type: string, example: /public/api/v1 }, websocketPath: { type: string, example: /public/api/v1/realtime/socket } }
+        default: { $ref: "#/components/responses/Error" }
+  /public/api/v1/docs/nexera-setup.md:
+    get:
+      tags: [Platform]
+      summary: Download the Nexera integration setup guide.
+      responses:
+        "200":
+          description: Markdown setup guide download.
+          content:
+            text/markdown:
+              schema: { type: string }
+        "404":
+          description: Setup guide not found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /public/api/v1/.well-known/openid-configuration:
+    get:
+      tags: [OIDC]
+      summary: Public OIDC discovery metadata.
+      responses: { "200": { description: OIDC metadata, content: { application/json: { schema: { $ref: "#/components/schemas/OIDCMetadata" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/clients/{clientId}/.well-known/openid-configuration:
+    parameters: [{ $ref: "#/components/parameters/ClientId" }]
+    get:
+      tags: [OIDC]
+      summary: Client-scoped OIDC discovery metadata.
+      responses: { "200": { description: Client OIDC metadata, content: { application/json: { schema: { $ref: "#/components/schemas/OIDCMetadata" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/.well-known/jwks.json:
+    get:
+      tags: [OIDC]
+      summary: Public JWKS for RS256 token verification.
+      responses: { "200": { description: JWKS, content: { application/json: { schema: { $ref: "#/components/schemas/JWKS" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/oauth2/authorize:
+    get:
+      tags: [OAuth2]
+      summary: Authorization-code request with PKCE.
+      parameters:
+        - { name: response_type, in: query, schema: { type: string, enum: [code] }, required: true }
+        - { name: clientId, in: query, schema: { type: string }, required: true }
+        - { name: redirect_uri, in: query, schema: { type: string }, required: true }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: nonce, in: query, schema: { type: string } }
+        - { name: code_challenge, in: query, schema: { type: string }, required: true }
+        - { name: code_challenge_method, in: query, schema: { type: string, enum: [S256] }, required: true }
+        - { name: publicRoleId, in: query, schema: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }
+      responses: { "302": { description: Redirect with code or error }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/oauth2/token:
+    post:
+      tags: [OAuth2]
+      summary: Exchange authorization code or refresh token.
+      requestBody: { $ref: "#/components/requestBodies/OAuthToken" }
+      responses: { "200": { description: Token response, content: { application/json: { schema: { $ref: "#/components/schemas/TokenResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/oauth2/userinfo:
+    get:
+      tags: [OAuth2]
+      summary: OIDC userinfo.
+      security: [{ bearerAuth: [] }, { accessCookie: [] }]
+      responses: { "200": { description: User claims, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/oauth2/revoke:
+    post:
+      tags: [OAuth2]
+      summary: Revoke an OAuth access, refresh, or session token.
+      requestBody: { $ref: "#/components/requestBodies/TokenRevocation" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/oauth2/jwks:
+    get:
+      tags: [OAuth2]
+      summary: JWKS alias under the OAuth namespace.
+      responses: { "200": { description: JWKS, content: { application/json: { schema: { $ref: "#/components/schemas/JWKS" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/oauth2/introspect:
+    post:
+      tags: [OAuth2, Integration Validation]
+      summary: OAuth-compatible introspection.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      requestBody: { $ref: "#/components/requestBodies/TokenIntrospection" }
+      responses: { "200": { description: Introspection result, content: { application/json: { schema: { $ref: "#/components/schemas/IntrospectionResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+
+  /public/api/v1/security/csrf:
+    get:
+      tags: [Security, Public Auth]
+      summary: Issue a browser-readable CSRF token cookie.
+      description: Browser cookie-based POST, PUT, PATCH, and DELETE requests must echo the nexera-csrf-token cookie value in X-CSRF-Token. Bearer, mobile, and API-key integration requests are not browser CSRF flows.
+      responses: { "200": { description: CSRF token metadata, content: { application/json: { schema: { $ref: "#/components/schemas/CsrfTokenResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+
+  /public/api/v1/users/signup:
+    post:
+      tags: [Public Auth]
+      summary: Role-user signup.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TenantSignup" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/signup/verify:
+    post:
+      tags: [Public Auth]
+      summary: Verify role-user signup OTP.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TenantOtpVerify" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/signup/resend-otp:
+    post:
+      tags: [Public Auth]
+      summary: Resend role-user signup OTP.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TenantOtpRequest" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/login:
+    post:
+      tags: [Public Auth]
+      summary: Role-user password login.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TenantLogin" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/login/otp/request:
+    post:
+      tags: [Public Auth]
+      summary: Request role-user login OTP.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TenantOtpRequest" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/login/otp/verify:
+    post:
+      tags: [Public Auth]
+      summary: Verify role-user login OTP.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TenantOtpVerify" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/passkeys/login/options:
+    post:
+      tags: [Public Auth]
+      summary: Create passkey login options.
+      description: Creates a WebAuthn challenge for a registered tenant-application passkey. Nexera dashboard/admin/developer login does not use passkeys. Nexera stores public-key credential material only; biometric checks stay inside the user's device.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/PasskeyLoginOptions" }
+      responses: { "200": { description: Passkey authentication options, content: { application/json: { schema: { $ref: "#/components/schemas/PasskeyOptionsResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/passkeys/login/verify:
+    post:
+      tags: [Public Auth]
+      summary: Verify passkey login.
+      description: Verifies a tenant-application WebAuthn assertion and issues the role-user session. Nexera dashboard/admin/developer login is out of scope.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/PasskeyLoginVerify" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/mfa/totp/verify:
+    post:
+      tags: [Public Auth]
+      summary: Complete authenticator-app 2FA login.
+      description: Completes a public tenant-application MFA challenge with a 6-digit TOTP code or one recovery code. Nexera dashboard/admin/developer login does not use TOTP 2FA.
+      requestBody: { $ref: "#/components/requestBodies/TotpMfaVerify" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/mfa/totp/enrollment/options:
+    post:
+      tags: [Public Auth]
+      summary: Start required TOTP setup during login.
+      description: Returns a TOTP secret and otpauth URI for tenant-application UI when a role requires authenticator-app 2FA before the first session.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TotpMfaEnrollmentOptions" }
+      responses: { "201": { description: TOTP setup options, content: { application/json: { schema: { $ref: "#/components/schemas/TotpEnrollmentOptions" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/mfa/totp/enrollment/verify:
+    post:
+      tags: [Public Auth]
+      summary: Verify required TOTP setup and issue session.
+      description: Activates authenticator-app 2FA for the tenant-application user, returns one-time recovery codes, and issues the session.
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TotpMfaEnrollmentVerify" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/social/{provider}/complete:
+    post:
+      tags: [Public Auth]
+      summary: Complete client-callback social sign up or sign in.
+      parameters:
+        - { name: provider, in: path, schema: { type: string, enum: [google, facebook, apple] }, required: true }
+        - { $ref: "#/components/parameters/TestContextHeader" }
+      requestBody: { $ref: "#/components/requestBodies/SocialComplete" }
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me:
+    get:
+      tags: [Sessions]
+      summary: Current authenticated user.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { description: Current user, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/social/google:
+    get:
+      tags: [Sessions]
+      summary: Current Google link status.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { description: Google link status, content: { application/json: { schema: { type: object, properties: { provider: { type: string, example: google }, linked: { type: boolean }, providerEmail: { type: string, format: email, nullable: true }, linkedAt: { type: string, format: date-time, nullable: true }, lastLoginAt: { type: string, format: date-time, nullable: true } } } } } }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      tags: [Sessions]
+      summary: Unlink Google from the current user.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/social/google/complete:
+    post:
+      tags: [Sessions]
+      summary: Complete Google linking for the current user after the client callback receives a provider code.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/SocialLinkComplete" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/social/facebook:
+    get:
+      tags: [Sessions]
+      summary: Current Facebook/Meta link status.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { description: Facebook/Meta link status, content: { application/json: { schema: { type: object, properties: { provider: { type: string, example: facebook }, linked: { type: boolean }, providerEmail: { type: string, format: email, nullable: true }, linkedAt: { type: string, format: date-time, nullable: true }, lastLoginAt: { type: string, format: date-time, nullable: true } } } } } }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      tags: [Sessions]
+      summary: Unlink Facebook/Meta from the current user.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/social/facebook/complete:
+    post:
+      tags: [Sessions]
+      summary: Complete Facebook/Meta linking for the current user after the client callback receives a provider code.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/SocialLinkComplete" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/social/apple:
+    get:
+      tags: [Sessions]
+      summary: Current Apple link status.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { description: Apple link status, content: { application/json: { schema: { type: object, properties: { provider: { type: string, example: apple }, linked: { type: boolean }, providerEmail: { type: string, format: email, nullable: true }, linkedAt: { type: string, format: date-time, nullable: true }, lastLoginAt: { type: string, format: date-time, nullable: true } } } } } }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      tags: [Sessions]
+      summary: Unlink Apple from the current user.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/social/apple/complete:
+    post:
+      tags: [Sessions]
+      summary: Complete Apple linking for the current user after the client callback receives a provider code.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/SocialLinkComplete" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/passkeys:
+    get:
+      tags: [Sessions]
+      summary: List current user passkeys.
+      description: Lists passkeys for the current tenant-application role user only.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { description: Active passkeys, content: { application/json: { schema: { type: object, properties: { passkeys: { type: array, items: { $ref: "#/components/schemas/Passkey" } } } } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/passkeys/register/options:
+    post:
+      tags: [Sessions]
+      summary: Create passkey registration options.
+      description: Creates registration options for a tenant-owned application origin or RP ID, not the Nexera dashboard origin.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/PasskeyRegistrationOptions" }
+      responses: { "200": { description: Passkey registration options, content: { application/json: { schema: { $ref: "#/components/schemas/PasskeyOptionsResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/passkeys/register/verify:
+    post:
+      tags: [Sessions]
+      summary: Verify and save a new passkey.
+      description: Saves public-key credential material for the current tenant-application role user. Biometric data never reaches Nexera.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/PasskeyRegistrationVerify" }
+      responses: { "201": { description: Created passkey, content: { application/json: { schema: { type: object, properties: { passkey: { $ref: "#/components/schemas/Passkey" } } } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/passkeys/{publicPasskeyId}:
+    parameters: [{ $ref: "#/components/parameters/PublicPasskeyId" }]
+    patch:
+      tags: [Sessions]
+      summary: Rename a passkey.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/PasskeyRename" }
+      responses: { "200": { description: Updated passkey, content: { application/json: { schema: { type: object, properties: { passkey: { $ref: "#/components/schemas/Passkey" } } } } } }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      tags: [Sessions]
+      summary: Revoke a passkey.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { description: Revoked passkey, content: { application/json: { schema: { type: object, properties: { passkey: { $ref: "#/components/schemas/Passkey" } } } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/mfa/totp:
+    get:
+      tags: [Sessions]
+      summary: Current TOTP status.
+      description: Shows authenticator-app 2FA status for the current signed-in tenant-application role user only.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { description: TOTP status, content: { application/json: { schema: { $ref: "#/components/schemas/TotpStatus" } } } }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      tags: [Sessions]
+      summary: Disable TOTP.
+      description: Revokes the current tenant-application user's active authenticator-app 2FA factor after a TOTP or recovery-code check.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/TotpProof" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/mfa/totp/enrollment/options:
+    post:
+      tags: [Sessions]
+      summary: Start TOTP enrollment.
+      description: Returns a TOTP secret and otpauth URI for tenant-application account settings UI. Nexera dashboard login does not use this flow.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TotpEnrollmentOptions" }
+      responses: { "201": { description: TOTP setup options, content: { application/json: { schema: { $ref: "#/components/schemas/TotpEnrollmentOptions" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/mfa/totp/enrollment/verify:
+    post:
+      tags: [Sessions]
+      summary: Verify TOTP enrollment.
+      description: Activates the pending authenticator-app factor and returns recovery codes once.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TotpEnrollmentVerify" }
+      responses: { "201": { description: TOTP enabled, content: { application/json: { schema: { type: object, properties: { factor: { $ref: "#/components/schemas/TotpFactor" }, recoveryCodes: { type: array, items: { type: string }, example: ["ABCD-EFGH-IJKL-MNOP"] } } } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/mfa/totp/recovery-codes/rotate:
+    post:
+      tags: [Sessions]
+      summary: Rotate TOTP recovery codes.
+      description: Revokes existing active recovery codes and returns a new one-time set.
+      security: [{ accessCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/TestContextHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/TotpProof" }
+      responses: { "200": { description: New recovery codes, content: { application/json: { schema: { type: object, properties: { factor: { $ref: "#/components/schemas/TotpFactor" }, recoveryCodes: { type: array, items: { type: string } } } } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/tokens/refresh:
+    post:
+      tags: [Sessions]
+      summary: Rotate refresh token and issue fresh auth response.
+      security: [{ refreshCookie: [] }]
+      responses: { "200": { $ref: "#/components/responses/AuthSuccess" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/logout:
+    post:
+      tags: [Sessions]
+      summary: Logout current session.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/sessions/logout-all:
+    post:
+      tags: [Sessions]
+      summary: Logout all sessions for current account.
+      security: [{ accessCookie: [] }]
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/password/forgot:
+    post:
+      tags: [Recovery]
+      summary: Request password reset.
+      requestBody: { $ref: "#/components/requestBodies/ScopedPasswordRecovery" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/password/reset:
+    post:
+      tags: [Recovery]
+      summary: Reset password with token.
+      requestBody: { $ref: "#/components/requestBodies/PasswordReset" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/password/set:
+    post:
+      tags: [Recovery]
+      summary: Set the first password for the current signed-in user.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/PasswordSet" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/password/change:
+    post:
+      tags: [Recovery]
+      summary: Change current password.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/PasswordChange" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/email-change/request:
+    post:
+      tags: [Public Auth]
+      summary: Request email change. currentPassword is required only when the account already has a password.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/EmailChangeRequest" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/email-change/verify:
+    post:
+      tags: [Public Auth]
+      summary: Verify email change.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/EmailCodeVerify" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/email-change/otp/request:
+    post:
+      tags: [Public Auth]
+      summary: Request OTP email change. currentPassword is required only when the account already has a password.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/EmailChangeRequest" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/email-change/otp/verify:
+    post:
+      tags: [Public Auth]
+      summary: Verify OTP email change.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/EmailCodeVerify" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/delete-request:
+    delete:
+      tags: [Public Auth]
+      summary: Delete current account. currentPassword is required only when the account already has a password.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/DeleteAccount" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+    post:
+      tags: [Public Auth]
+      summary: Deprecated compatibility alias for delete account.
+      deprecated: true
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/DeleteAccount" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/delete-request/otp/request:
+    post:
+      tags: [Public Auth]
+      summary: Request delete-account OTP. currentPassword is required only when the account already has a password.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/DeleteAccount" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/users/me/delete-request/otp/verify:
+    post:
+      tags: [Public Auth]
+      summary: Verify delete-account OTP.
+      security: [{ accessCookie: [] }]
+      requestBody: { $ref: "#/components/requestBodies/CodeOnly" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+
+  /public/api/v1/integration/api-key/validate:
+    get:
+      tags: [Integration Validation]
+      summary: Validate API key credentials.
+      description: Returns API-key metadata plus `security.environmentGuard` and `security.testDataContext`. Use this read-only check to confirm whether the current credentials are production or test credentials before running browser auth tests.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      responses: { "200": { description: API key metadata, content: { application/json: { schema: { $ref: "#/components/schemas/ApiKeyValidation" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/sessions/validate:
+    post:
+      tags: [Integration Validation]
+      summary: Central session validation.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      requestBody: { $ref: "#/components/requestBodies/SessionValidation" }
+      responses: { "200": { description: Validation response, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedValidationResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/tokens/validate:
+    post:
+      tags: [Integration Validation]
+      summary: Central token validation.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      requestBody: { $ref: "#/components/requestBodies/TokenValidation" }
+      responses: { "200": { description: Validation response, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedValidationResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/sessions/{publicSessionId}/status:
+    parameters: [{ $ref: "#/components/parameters/PublicSessionId" }]
+    get:
+      tags: [Integration Validation]
+      summary: Session status.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      responses: { "200": { description: Validation response, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedValidationResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/users/{publicUserId}/status:
+    parameters: [{ $ref: "#/components/parameters/PublicUserId" }]
+    get:
+      tags: [Integration Validation]
+      summary: User status.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      parameters: [{ name: publicRoleId, in: query, schema: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }]
+      responses: { "200": { description: User status, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedValidationResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/authorize:
+    post:
+      tags: [Integration Validation]
+      summary: Central authorization decision.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      requestBody: { $ref: "#/components/requestBodies/GenericJson" }
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/health:
+    get:
+      tags: [Integration Validation]
+      summary: Integration validation health for an API key.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      responses: { "200": { $ref: "#/components/responses/Ok" }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/application/status:
+    get:
+      tags: [Integration Validation]
+      summary: API-key-scoped application status.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      responses: { "200": { description: Application status, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedValidationResponse" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/application/config:
+    get:
+      tags: [Integration Validation]
+      summary: API-key-scoped application setup config.
+      description: Returns app, role, social-provider, integration, auth-client, and security setup metadata. Use `authClient.clientId` for browser/mobile auth request bodies and `authClient.audience` for local JWT verification. When called with test credentials, `security.testDataContext` includes the token/header/body-field names needed to mark browser-created test users and their dependent auth data for seven-day cleanup.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      responses: { "200": { description: Application setup config, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedApplicationSetupConfig" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/revocations:
+    get:
+      tags: [Integration Validation]
+      summary: Revocation feed.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses: { "200": { description: Revocation feed, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedRevocationFeed" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /public/api/v1/integration/revocations/check:
+    post:
+      tags: [Integration Validation]
+      summary: Single revocation check.
+      security: [{ apiKeyId: [], apiKeySecret: [] }]
+      requestBody: { $ref: "#/components/requestBodies/RevocationCheck" }
+      responses: { "200": { description: Revocation check result, content: { application/json: { schema: { $ref: "#/components/schemas/WrappedRevocationCheck" } } } }, default: { $ref: "#/components/responses/Error" } }
+components:
+  securitySchemes:
+    accessCookie: { type: apiKey, in: cookie, name: nexera-access-token }
+    refreshCookie: { type: apiKey, in: cookie, name: nexera-refresh-token }
+    csrfCookie: { type: apiKey, in: cookie, name: nexera-csrf-token }
+    csrfHeader: { type: apiKey, in: header, name: X-CSRF-Token }
+    apiKeyId: { type: apiKey, in: header, name: X-Nexera-API-Key-ID }
+    apiKeySecret: { type: apiKey, in: header, name: X-Nexera-API-Key-Secret }
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    ClientId: { name: clientId, in: path, required: true, schema: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }
+    PublicSessionId: { name: publicSessionId, in: path, required: true, schema: { type: string, example: "nexera_session_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }
+    PublicUserId: { name: publicUserId, in: path, required: true, schema: { type: string, example: "nexera_user_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }
+    PublicPasskeyId: { name: publicPasskeyId, in: path, required: true, schema: { type: string, example: "nexera_passkey_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }
+    PublicTotpFactorId: { name: publicTotpFactorId, in: path, required: true, schema: { type: string, example: "nexera_totp_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    CsrfHeader: { name: X-CSRF-Token, in: header, required: true, schema: { type: string }, description: Required for browser cookie-based state-changing public auth requests. }
+    TestContextHeader: { name: X-Nexera-Test-Context, in: header, required: false, schema: { type: string }, description: Optional test-data context token returned by `/integration/application/config` or `/integration/api-key/validate`. Use it only with test credentials so browser-created users and child auth data are marked for seven-day cleanup. }
+  requestBodies:
+    GenericJson: { required: false, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+    EmailOnly: { required: true, content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email } } } } } }
+    ScopedPasswordRecovery: { required: true, content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email }, clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } } } } } }
+    EmailPassword: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string, format: email }, password: { type: string, format: password } } } } } }
+    CodeOnly: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } } }
+    EmailCodeVerify: { required: true, content: { application/json: { schema: { type: object, required: [email, code], properties: { email: { type: string, format: email }, code: { type: string } } } } } }
+    PasswordChange: { required: true, content: { application/json: { schema: { type: object, required: [currentPassword, newPassword, confirmPassword], properties: { currentPassword: { type: string, format: password }, newPassword: { type: string, format: password }, confirmPassword: { type: string, format: password } } } } } }
+    PasswordSet: { required: true, content: { application/json: { schema: { type: object, required: [newPassword, confirmPassword], properties: { newPassword: { type: string, format: password }, confirmPassword: { type: string, format: password } } } } } }
+    PasswordReset: { required: true, content: { application/json: { schema: { type: object, required: [token, password], properties: { token: { type: string }, password: { type: string, format: password }, confirmPassword: { type: string, format: password } } } } } }
+    DeleteAccount: { required: false, content: { application/json: { schema: { type: object, properties: { currentPassword: { type: string, format: password } } } } } }
+    EmailChangeRequest: { required: true, content: { application/json: { schema: { type: object, required: [newEmail], properties: { newEmail: { type: string, format: email }, currentPassword: { type: string, format: password, description: "Required only when the account already has a password." } } } } } }
+    TenantSignup: { required: true, content: { application/json: { schema: { type: object, required: [clientId, publicRoleId, name, email, password, confirmPassword], properties: { clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, name: { type: string }, email: { type: string, format: email }, password: { type: string, format: password, minLength: 8, maxLength: 128, description: "Must include upper, lower, and number." }, confirmPassword: { type: string, format: password, description: "Must match password." }, platform: { type: string, enum: [web, mobile] }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    TenantLogin: { required: true, content: { application/json: { schema: { type: object, required: [clientId, publicRoleId, email, password], properties: { clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, email: { type: string, format: email }, password: { type: string, format: password }, platform: { type: string, enum: [web, mobile] }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    TenantOtpRequest: { required: true, content: { application/json: { schema: { type: object, required: [clientId, publicRoleId, email], properties: { clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, email: { type: string, format: email }, returnTo: { type: string }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    TenantOtpVerify: { required: true, content: { application/json: { schema: { type: object, required: [clientId, publicRoleId, email, code], properties: { clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, email: { type: string, format: email }, code: { type: string }, platform: { type: string, enum: [web, mobile] }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    PasskeyLoginOptions: { required: true, content: { application/json: { schema: { type: object, required: [clientId, publicRoleId, email], properties: { clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, email: { type: string, format: email }, platform: { type: string, enum: [web, mobile] }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    PasskeyLoginVerify: { required: true, content: { application/json: { schema: { type: object, required: [clientId, publicRoleId, email, response], properties: { clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, email: { type: string, format: email }, response: { $ref: "#/components/schemas/WebAuthnResponse" }, platform: { type: string, enum: [web, mobile] }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    PasskeyRegistrationOptions: { required: false, content: { application/json: { schema: { type: object, properties: { platform: { type: string, enum: [web, mobile] }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    PasskeyRegistrationVerify: { required: true, content: { application/json: { schema: { type: object, required: [response], properties: { name: { type: string, maxLength: 120 }, response: { $ref: "#/components/schemas/WebAuthnResponse" }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    PasskeyRename: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, minLength: 1, maxLength: 120 } } } } } }
+    TotpProof: { required: true, content: { application/json: { schema: { type: object, properties: { code: { type: string, pattern: "^\\\\d{6}$" }, recoveryCode: { type: string, example: "ABCD-EFGH-IJKL-MNOP" }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    TotpEnrollmentOptions: { required: false, content: { application/json: { schema: { type: object, properties: { issuer: { type: string, example: "Example App" }, accountLabel: { type: string, example: "customer@example.com" }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    TotpEnrollmentVerify: { required: true, content: { application/json: { schema: { type: object, required: [publicTotpFactorId, code], properties: { publicTotpFactorId: { type: string, example: "nexera_totp_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, code: { type: string, pattern: "^\\\\d{6}$" }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    TotpMfaVerify: { required: true, content: { application/json: { schema: { type: object, required: [mfaChallengeToken], properties: { mfaChallengeToken: { type: string, example: "mfa_xxx" }, code: { type: string, pattern: "^\\\\d{6}$" }, recoveryCode: { type: string, example: "ABCD-EFGH-IJKL-MNOP" } } } } } }
+    TotpMfaEnrollmentOptions: { required: true, content: { application/json: { schema: { type: object, required: [mfaChallengeToken], properties: { mfaChallengeToken: { type: string, example: "mfa_xxx" }, issuer: { type: string, example: "Example App" }, accountLabel: { type: string, example: "customer@example.com" }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    TotpMfaEnrollmentVerify: { required: true, content: { application/json: { schema: { type: object, required: [mfaChallengeToken, publicTotpFactorId, code], properties: { mfaChallengeToken: { type: string, example: "mfa_xxx" }, publicTotpFactorId: { type: string, example: "nexera_totp_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, code: { type: string, pattern: "^\\\\d{6}$" }, testContext: { $ref: "#/components/schemas/TestContextToken" } } } } } }
+    SocialComplete: { required: true, content: { application/json: { schema: { type: object, required: [clientId, publicRoleId, code, redirectUri], properties: { clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, code: { type: string, example: "provider-auth-code" }, redirectUri: { type: string, format: uri, example: "https://example.com/public/api/v1/sessions/social/google/callback" }, platform: { type: string, enum: [web, mobile] }, nonce: { type: string }, testContext: { $ref: "#/components/schemas/TestContextToken" }, credentials: { type: object, description: "Optional provider credentials. If present, they must match the credentials saved in Nexera." } } } } } }
+    SocialLinkComplete: { required: true, content: { application/json: { schema: { type: object, required: [code, redirectUri], properties: { code: { type: string, example: "provider-auth-code" }, redirectUri: { type: string, format: uri, example: "https://example.com/public/api/v1/users/me/social/google/callback" }, nonce: { type: string }, testContext: { $ref: "#/components/schemas/TestContextToken" }, credentials: { type: object, description: "Optional provider credentials. If present, they must match the credentials saved in Nexera." } } } } } }
+    OAuthToken: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object, properties: { grant_type: { type: string, enum: [authorization_code, refresh_token] }, clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, client_secret: { type: string }, code: { type: string }, redirect_uri: { type: string }, code_verifier: { type: string }, refresh_token: { type: string } } } } } }
+    TokenRevocation: { required: true, content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string }, token_type_hint: { type: string, enum: [access_token, refresh_token, session_token] }, clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, client_secret: { type: string } } } } } }
+    TokenIntrospection: { required: true, content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string }, token_type_hint: { type: string, enum: [access_token, refresh_token, session_token] } } } } } }
+    SessionValidation: { required: true, content: { application/json: { schema: { type: object, required: [publicSessionId], properties: { publicSessionId: { type: string, example: "nexera_session_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, requiredPublicRoleIds: { type: array, items: { type: string } }, includeUser: { type: boolean }, includeRole: { type: boolean }, includeClaims: { type: boolean } } } } } }
+    TokenValidation: { required: true, content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string }, token_type_hint: { type: string }, includeUser: { type: boolean }, includeSession: { type: boolean } } } } } }
+    RevocationCheck: { required: true, content: { application/json: { schema: { type: object, properties: { publicSessionId: { type: string, example: "nexera_session_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, sub: { type: string }, publicUserId: { type: string }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, jti: { type: string }, iat: { type: string } } } } } }
+  responses:
+    Ok:
+      description: Successful response.
+      content: { application/json: { schema: { type: object, additionalProperties: true } } }
+    AuthSuccess:
+      description: Mode-aware authentication response.
+      headers:
+        Set-Cookie: { schema: { type: string }, description: HttpOnly access/refresh cookies for browser flows. }
+      content: { application/json: { schema: { $ref: "#/components/schemas/AuthSuccess" } } }
+    Error:
+      description: Error response.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    TestContextToken:
+      type: string
+      description: Optional token from `security.testDataContext.token`. Pass it as this body field or as `X-Nexera-Test-Context` when using Nexera test credentials for browser auth mutations.
+    EnvironmentGuard:
+      type: object
+      description: Shows how the supplied API credentials should be treated by the currently running Nexera API.
+      properties:
+        runtimeDatabaseMode: { type: string, enum: [production, sandbox] }
+        applicationEnvironment: { type: string, nullable: true, example: production }
+        credentialEnvironment: { type: string, nullable: true, example: test }
+        credentialSource: { type: string, nullable: true, example: sandbox }
+        testCredential: { type: boolean }
+        productionCredential: { type: boolean }
+        productionTrafficAllowed: { type: boolean }
+    TestDataContext:
+      type: object
+      description: Present on integration config/validation responses. Enabled test contexts let browser-created users and dependent auth rows expire together after the test-data retention window.
+      properties:
+        enabled: { type: boolean }
+        retentionDays: { type: integer, nullable: true, example: 7 }
+        headerName: { type: string, nullable: true, example: X-Nexera-Test-Context }
+        bodyField: { type: string, nullable: true, example: testContext }
+        expiresInSeconds: { type: integer, nullable: true, example: 43200 }
+        token: { type: string, nullable: true, description: Short-lived token to pass in the configured header or body field for test browser auth mutations. }
+    AuthClient:
+      type: object
+      description: Client metadata derived from the API key pair used for setup/config discovery.
+      properties:
+        clientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        audience: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        browserClientId: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        jwtAudience: { type: string, example: "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        credentialEnvironment: { type: string, nullable: true, example: production }
+        credentialSource: { type: string, nullable: true, example: application_primary_credentials }
+        credentialClientId: { type: string, nullable: true, example: "nexera_live_abc123" }
+        testCredential: { type: boolean }
+        resolvedFrom: { type: string, example: production_api_key_credentials }
+    IntegrationSecurity:
+      type: object
+      properties:
+        authClient: { $ref: "#/components/schemas/AuthClient" }
+        environmentGuard: { $ref: "#/components/schemas/EnvironmentGuard" }
+        testDataContext: { $ref: "#/components/schemas/TestDataContext" }
+    Error:
+      type: object
+      properties: { error: { type: string }, code: { type: string, nullable: true }, reason_code: { type: string, nullable: true } }
+    CsrfTokenResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            csrfToken: { type: string }
+            cookieName: { type: string, example: nexera-csrf-token }
+            headerName: { type: string, example: X-CSRF-Token }
+            expiresInSeconds: { type: integer, example: 7200 }
+            requiredFor: { type: string, example: state_changing_cookie_requests }
+    Pagination:
+      type: object
+      properties: { cursor: { type: string, nullable: true }, next_cursor: { type: string, nullable: true }, limit: { type: integer } }
+    User:
+      type: object
+      properties: { sub: { type: string, example: "nexera_user_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicUserId: { type: string, example: "nexera_user_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, name: { type: string }, email: { type: string, format: email }, status: { type: string } }
+    WebAuthnResponse:
+      type: object
+      additionalProperties: true
+      description: JSON response returned by the browser WebAuthn API or native platform passkey API.
+    PasskeyOptionsResponse:
+      type: object
+      properties:
+        rpId: { type: string, example: "example.com" }
+        origin: { type: string, example: "https://example.com" }
+        options: { type: object, additionalProperties: true }
+        publicKey: { type: object, additionalProperties: true, description: Backwards-compatible alias for options. }
+    Passkey:
+      type: object
+      properties:
+        publicPasskeyId: { type: string, example: "nexera_passkey_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        name: { type: string, example: "This device" }
+        rpId: { type: string, example: "example.com" }
+        origin: { type: string, example: "https://example.com" }
+        transports: { type: array, items: { type: string } }
+        deviceType: { type: string, nullable: true, example: "multiDevice" }
+        backedUp: { type: boolean }
+        status: { type: string, enum: [active, revoked] }
+        createdAt: { type: string, format: date-time, nullable: true }
+        updatedAt: { type: string, format: date-time, nullable: true }
+        lastUsedAt: { type: string, format: date-time, nullable: true }
+    TotpFactor:
+      type: object
+      properties:
+        publicTotpFactorId: { type: string, example: "nexera_totp_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        status: { type: string, enum: [pending, active, revoked] }
+        issuer: { type: string, example: "Example App" }
+        accountLabel: { type: string, example: "customer@example.com" }
+        algorithm: { type: string, example: "SHA1" }
+        digits: { type: integer, example: 6 }
+        periodSeconds: { type: integer, example: 30 }
+        activeRecoveryCodes: { type: integer, nullable: true, example: 10 }
+        activatedAt: { type: string, format: date-time, nullable: true }
+        lastUsedAt: { type: string, format: date-time, nullable: true }
+    TotpEnrollmentOptions:
+      type: object
+      properties:
+        factor: { $ref: "#/components/schemas/TotpFactor" }
+        secret: { type: string, example: "JBSWY3DPEHPK3PXP" }
+        otpauthUri: { type: string, example: "otpauth://totp/Example%20App%3Acustomer%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20App&algorithm=SHA1&digits=6&period=30" }
+        publicTotpFactorId: { type: string, example: "nexera_totp_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        expiresAt: { type: string, format: date-time }
+    TotpStatus:
+      type: object
+      properties:
+        policy: { type: string, enum: [off, optional, required] }
+        enabled: { type: boolean }
+        factor: { $ref: "#/components/schemas/TotpFactor" }
+        factors: { type: array, items: { $ref: "#/components/schemas/TotpFactor" } }
+        dashboardLoginSupported: { type: boolean, example: false }
+    Session:
+      type: object
+      properties: { publicSessionId: { type: string, example: "nexera_session_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }, status: { type: string }, expiresAt: { type: string, format: date-time }, validationMode: { type: string, enum: [central_session, local_jwt, hybrid] }, mfa: { $ref: "#/components/schemas/MfaState" } }
+    MfaState:
+      type: object
+      properties: { required: { type: boolean }, verified: { type: boolean }, method: { type: string, nullable: true, enum: [totp, recovery_code, null] }, verifiedAt: { type: string, format: date-time, nullable: true }, policy: { type: string, enum: [off, optional, required] } }
+    TokenResponse:
+      type: object
+      properties: { token_type: { type: string, example: Bearer }, access_token: { type: string, nullable: true }, id_token: { type: string, nullable: true }, refresh_token: { type: string, nullable: true }, expires_in: { type: integer }, refresh_expires_in: { type: integer }, publicSessionId: { type: string, example: "nexera_session_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" } }
+    AuthSuccess:
+      type: object
+      properties:
+        message: { type: string }
+        authMode: { type: string, enum: [central_session, local_jwt, hybrid] }
+        auth_mode: { type: string, enum: [central_session, local_jwt, hybrid] }
+        user: { $ref: "#/components/schemas/User" }
+        session: { $ref: "#/components/schemas/Session" }
+        tokens: { $ref: "#/components/schemas/TokenResponse" }
+        mfa: { $ref: "#/components/schemas/MfaState" }
+        integration: { type: object, additionalProperties: true }
+    APIKey:
+      type: object
+      properties: { apiKeyId: { type: string }, name: { type: string }, status: { type: string }, environment: { type: string }, permissionScopes: { type: array, items: { type: string } }, lastUsedAt: { type: string, nullable: true }, rotatedAt: { type: string, nullable: true }, createdAt: { type: string } }
+    ApiKeyValidation:
+      type: object
+      properties: { valid: { type: boolean }, apiKey: { $ref: "#/components/schemas/APIKey" }, authClient: { $ref: "#/components/schemas/AuthClient" }, application: { type: object, additionalProperties: true }, security: { $ref: "#/components/schemas/IntegrationSecurity" } }
+    ApplicationSetupRole:
+      type: object
+      properties:
+        publicRoleId: { type: string, example: "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6" }
+        roleName: { type: string, example: "Customer" }
+        status: { type: string, example: "active" }
+        requireSignupOtp: { type: boolean }
+        totpMfaPolicy: { type: string, enum: [off, optional, required], example: optional }
+        webSessionTimeout: { type: object, nullable: true, properties: { value: { type: integer, example: 10 }, unit: { type: string, example: hours } } }
+        mobileSessionTimeout: { type: object, nullable: true, properties: { value: { type: integer, example: 6 }, unit: { type: string, example: months } } }
+    ApplicationSetupSocialProvider:
+      type: object
+      properties:
+        provider: { type: string, enum: [google, facebook, apple] }
+        configured: { type: boolean }
+        status: { type: string, example: "active" }
+        startPath: { type: string, example: "/sessions/social/google/start" }
+        callbackPath: { type: string, example: "/sessions/social/google/callback" }
+        startUrl: { type: string, example: "https://example.com/public/api/v1/sessions/social/google/start" }
+        callbackUrl: { type: string, example: "https://example.com/public/api/v1/sessions/social/google/callback" }
+        completePath: { type: string, example: "/sessions/social/google/complete" }
+        completeUrl: { type: string, example: "https://nexera.example.invalid/public/api/v1/sessions/social/google/complete" }
+        linkCompletePath: { type: string, example: "/users/me/social/google/complete" }
+        linkCompleteUrl: { type: string, example: "https://nexera.example.invalid/public/api/v1/users/me/social/google/complete" }
+    ApplicationSetupConfig:
+      type: object
+      properties:
+        authClient: { $ref: "#/components/schemas/AuthClient" }
+        application: { type: object, additionalProperties: true }
+        roles: { type: array, items: { $ref: "#/components/schemas/ApplicationSetupRole" } }
+        socialProviders: { type: array, items: { $ref: "#/components/schemas/ApplicationSetupSocialProvider" } }
+        integration: { type: object, additionalProperties: true }
+        security: { $ref: "#/components/schemas/IntegrationSecurity" }
+        apiKey: { type: object, additionalProperties: true }
+    WrappedApplicationSetupConfig:
+      type: object
+      properties: { success: { type: boolean }, data: { $ref: "#/components/schemas/ApplicationSetupConfig" } }
+    ValidationResponse:
+      type: object
+      properties: { active: { type: boolean }, reason: { type: string }, cache_ttl_seconds: { type: integer }, publicSessionId: { type: string }, session: { $ref: "#/components/schemas/Session" }, user: { $ref: "#/components/schemas/User" }, role: { type: object, additionalProperties: true }, claims: { type: object, additionalProperties: true }, jti: { type: string } }
+    WrappedValidationResponse:
+      type: object
+      properties: { success: { type: boolean }, data: { $ref: "#/components/schemas/ValidationResponse" } }
+    IntrospectionResponse:
+      type: object
+      properties: { active: { type: boolean }, iss: { type: string }, sub: { type: string }, publicUserId: { type: string }, publicRoleId: { type: string }, publicSessionId: { type: string }, aud: { type: string }, exp: { type: integer }, iat: { type: integer }, jti: { type: string }, token_type: { type: string } }
+    RevocationEvent:
+      type: object
+      properties: { cursor: { type: string }, publicSessionId: { type: string, nullable: true }, jti: { type: string, nullable: true }, eventType: { type: string }, reasonCode: { type: string }, reasonDetail: { type: string, nullable: true }, occurredAt: { type: string, format: date-time }, createdAt: { type: string, format: date-time }, meta: { type: object, nullable: true } }
+    WrappedRevocationFeed:
+      type: object
+      properties: { success: { type: boolean }, data: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/RevocationEvent" } }, next_cursor: { type: string, nullable: true }, limit: { type: integer } } } }
+    WrappedRevocationCheck:
+      type: object
+      properties: { success: { type: boolean }, data: { type: object, properties: { revoked: { type: boolean }, reason: { type: string, nullable: true }, cache_ttl_seconds: { type: integer }, checked_at: { type: string, format: date-time }, event: { $ref: "#/components/schemas/RevocationEvent" } } } }
+    JWKS:
+      type: object
+      properties: { keys: { type: array, items: { type: object, properties: { kty: { type: string }, kid: { type: string }, use: { type: string }, alg: { type: string }, key_ops: { type: array, items: { type: string } }, n: { type: string }, e: { type: string } } } } }
+    OIDCMetadata:
+      type: object
+      properties: { issuer: { type: string }, authorization_endpoint: { type: string }, token_endpoint: { type: string }, userinfo_endpoint: { type: string }, jwks_uri: { type: string }, revocation_endpoint: { type: string }, introspection_endpoint: { type: string }, auth_modes_supported: { type: array, items: { type: string } } }

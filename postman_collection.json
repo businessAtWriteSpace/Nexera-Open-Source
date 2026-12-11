@@ -1,0 +1,1093 @@
+{
+  "info": {
+    "name": "Nexera Auth API v1",
+    "description": "Test-credential-first examples for public auth, central validation, local JWT/OIDC verification, and hybrid revocation checks. Use Nexera test credentials for Postman runs; test-created users and their child rows in the single Nexera database are marked for seven-day cleanup. Do not store live production secrets in the collection. Google, Facebook/Meta, and Apple sign up and sign in require configured provider credentials, registered client-domain provider callbacks, and allowlisted callback URLs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://sandbox-api.nexera.example.invalid"
+    },
+    {
+      "key": "clientId",
+      "value": "nexera_client_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6"
+    },
+    {
+      "key": "publicRoleId",
+      "value": "nexera_role_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6"
+    },
+    {
+      "key": "customer_email",
+      "value": "customer@example.com"
+    },
+    {
+      "key": "customer_password",
+      "value": "ReplaceWithStrongPassword1"
+    },
+    {
+      "key": "otp_code",
+      "value": "123456"
+    },
+    {
+      "key": "publicSessionId",
+      "value": "nexera_session_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6"
+    },
+    {
+      "key": "publicUserId",
+      "value": "nexera_user_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6"
+    },
+    {
+      "key": "access_token",
+      "value": "paste-local-rs256-access-token"
+    },
+    {
+      "key": "access_token_jti",
+      "value": "paste-token-jti"
+    },
+    {
+      "key": "access_token_iat",
+      "value": "2026-05-19T00:00:00.000Z"
+    },
+    {
+      "key": "api_key_id",
+      "value": "nexera_test_bnlp83ij9nf"
+    },
+    {
+      "key": "api_key_secret",
+      "value": "sk_test_replace_with_step_4_secret"
+    },
+    {
+      "key": "redirect_uri",
+      "value": "https://app.example.com/callback"
+    },
+    {
+      "key": "code_verifier",
+      "value": "replace-with-pkce-verifier"
+    },
+    {
+      "key": "authorization_code",
+      "value": "paste-code-from-authorize-redirect"
+    },
+    {
+      "key": "refresh_token",
+      "value": "paste-refresh-token-from-token-exchange"
+    },
+    {
+      "key": "csrf_token",
+      "value": "fetch-with-get-csrf-token"
+    },
+    {
+      "key": "publicPasskeyId",
+      "value": "nexera_passkey_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6"
+    },
+    {
+      "key": "mfaChallengeToken",
+      "value": "mfa_example_challenge_token"
+    },
+    {
+      "key": "publicTotpFactorId",
+      "value": "nexera_totp_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6"
+    },
+    {
+      "key": "totp_code",
+      "value": "123456"
+    },
+    {
+      "key": "recoveryCode",
+      "value": "ABCD-EFGH-IJKL-MNOP"
+    }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "Platform",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/health",
+            "description": "Public liveness check for the Nexera API."
+          }
+        },
+        {
+          "name": "Version",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/version",
+            "description": "Public API version and mount-path metadata."
+          }
+        },
+        {
+          "name": "Download Nexera setup guide",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/markdown"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/docs/nexera-setup.md",
+            "description": "Download the backend-served Nexera integration setup guide."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public Auth",
+      "item": [
+        {
+          "name": "Get CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.csrfToken) {",
+                  "  pm.collectionVariables.set('csrf_token', json.data.csrfToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/security/csrf",
+            "description": "Run this before browser cookie-based POST, PUT, PATCH, or DELETE requests. Postman captures the nexera-csrf-token cookie and stores the matching X-CSRF-Token header value."
+          }
+        },
+        {
+          "name": "Role signup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"name\": \"Example Customer\",\n  \"email\": \"{{customer_email}}\",\n  \"password\": \"{{customer_password}}\",\n  \"confirmPassword\": \"{{customer_password}}\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify signup OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/signup/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"email\": \"{{customer_email}}\",\n  \"code\": \"{{otp_code}}\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Password login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"email\": \"{{customer_email}}\",\n  \"password\": \"{{customer_password}}\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Passkey login options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/passkeys/login/options",
+            "description": "Tenant-application passkey login only. Use this from the customer app origin/RP ID, not Nexera dashboard login.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"email\": \"{{customer_email}}\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Passkey login verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/passkeys/login/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"email\": \"{{customer_email}}\",\n  \"platform\": \"web\",\n  \"response\": {\n    \"id\": \"paste-browser-webauthn-assertion-id\",\n    \"type\": \"public-key\",\n    \"response\": \"paste-browser-webauthn-assertion-json\"\n  }\n}"
+            },
+            "description": "Use a real WebAuthn assertion from the tenant app browser or native passkey API; Postman cannot generate one. Nexera dashboard login does not use passkeys."
+          }
+        },
+        {
+          "name": "List passkeys",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/passkeys",
+            "description": "Lists passkeys for the current tenant-application user session."
+          }
+        },
+        {
+          "name": "Passkey register options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/passkeys/register/options",
+            "description": "Tenant-application passkey registration only. The origin/RP ID must be configured on the Nexera application.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Passkey register verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/passkeys/register/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"This device\",\n  \"response\": {\n    \"id\": \"paste-browser-webauthn-attestation-id\",\n    \"type\": \"public-key\",\n    \"response\": \"paste-browser-webauthn-attestation-json\"\n  }\n}"
+            },
+            "description": "Use a real WebAuthn attestation from the tenant app browser or native passkey API; Postman cannot generate one. Biometric data stays on the user's device."
+          }
+        },
+        {
+          "name": "Rename passkey",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/passkeys/{{publicPasskeyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Work phone\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete passkey",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/passkeys/{{publicPasskeyId}}"
+          }
+        },
+        {
+          "name": "MFA TOTP login verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/mfa/totp/verify",
+            "description": "Completes a tenant-application MFA challenge with a Google/Microsoft Authenticator compatible 6-digit TOTP code. Nexera dashboard login does not use TOTP 2FA.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfaChallengeToken\": \"{{mfaChallengeToken}}\",\n  \"code\": \"{{totp_code}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "MFA TOTP enrollment options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/mfa/totp/enrollment/options",
+            "description": "Returns an otpauth URI and secret for required first-login TOTP setup in a tenant-owned application UI.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfaChallengeToken\": \"{{mfaChallengeToken}}\",\n  \"issuer\": \"Example App\",\n  \"accountLabel\": \"{{customer_email}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "MFA TOTP enrollment verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/mfa/totp/enrollment/verify",
+            "description": "Verifies required first-login TOTP setup, returns recovery codes once, and issues the tenant-application session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfaChallengeToken\": \"{{mfaChallengeToken}}\",\n  \"publicTotpFactorId\": \"{{publicTotpFactorId}}\",\n  \"code\": \"{{totp_code}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "TOTP status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/mfa/totp",
+            "description": "Shows authenticator-app 2FA status for the current tenant-application user session.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TOTP enrollment options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/mfa/totp/enrollment/options",
+            "description": "Returns an otpauth URI and secret so the tenant application can render a QR code for Google Authenticator or Microsoft Authenticator.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"issuer\": \"Example App\",\n  \"accountLabel\": \"{{customer_email}}\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TOTP enrollment verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/mfa/totp/enrollment/verify",
+            "description": "Activates TOTP for the current tenant-application user and returns one-time recovery codes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicTotpFactorId\": \"{{publicTotpFactorId}}\",\n  \"code\": \"{{totp_code}}\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TOTP recovery codes rotate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/mfa/totp/recovery-codes/rotate",
+            "description": "Rotates recovery codes for the current tenant-application user. Recovery codes are returned once and stored by Nexera as hashes only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{totp_code}}\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TOTP disable",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/mfa/totp",
+            "description": "Disables authenticator-app 2FA for the current tenant-application user after a TOTP or recovery-code check.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{totp_code}}\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Google sign up / sign in complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/social/google/complete",
+            "description": "Customer backend calls this after Google redirects to the client-domain callback.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"code\": \"{{provider_code}}\",\n  \"redirectUri\": \"https://example.com/public/api/v1/sessions/social/google/callback\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Facebook/Meta sign up / sign in complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/social/facebook/complete",
+            "description": "Customer backend calls this after Facebook/Meta redirects to the client-domain callback.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"code\": \"{{provider_code}}\",\n  \"redirectUri\": \"https://example.com/public/api/v1/sessions/social/facebook/callback\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Apple sign up / sign in complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/social/apple/complete",
+            "description": "Customer backend calls this after Apple redirects to the client-domain callback.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"code\": \"{{provider_code}}\",\n  \"redirectUri\": \"https://example.com/public/api/v1/sessions/social/apple/callback\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh session from cookie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/tokens/refresh",
+            "description": "Uses the HttpOnly refresh cookie captured by Postman from login/signup responses."
+          }
+        },
+        {
+          "name": "Current session user",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/users/me",
+            "description": "Uses the HttpOnly access cookie captured by Postman from login/signup responses."
+          }
+        },
+        {
+          "name": "Forgot password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"email\": \"{{customer_email}}\",\n  \"platform\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set first password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/password/set",
+            "description": "Uses the HttpOnly access cookie captured by Postman after a social sign-in session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"{{customer_password}}\",\n  \"confirmPassword\": \"{{customer_password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Google link status",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/users/me/social/google",
+            "description": "Uses the HttpOnly access cookie captured by Postman."
+          }
+        },
+        {
+          "name": "Facebook/Meta link status",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/users/me/social/facebook",
+            "description": "Uses the HttpOnly access cookie captured by Postman."
+          }
+        },
+        {
+          "name": "Apple link status",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/users/me/social/apple",
+            "description": "Uses the HttpOnly access cookie captured by Postman."
+          }
+        },
+        {
+          "name": "Google link complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/social/google/complete",
+            "description": "Customer backend calls this after Google redirects to the client-domain linking callback.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{provider_code}}\",\n  \"redirectUri\": \"https://example.com/public/api/v1/users/me/social/google/callback\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Facebook/Meta link complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/social/facebook/complete",
+            "description": "Customer backend calls this after Facebook/Meta redirects to the client-domain linking callback.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{provider_code}}\",\n  \"redirectUri\": \"https://example.com/public/api/v1/users/me/social/facebook/callback\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Apple link complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/social/apple/complete",
+            "description": "Customer backend calls this after Apple redirects to the client-domain linking callback.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{provider_code}}\",\n  \"redirectUri\": \"https://example.com/public/api/v1/users/me/social/apple/callback\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Google unlink",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/social/google",
+            "description": "Uses the HttpOnly access cookie captured by Postman."
+          }
+        },
+        {
+          "name": "Facebook/Meta unlink",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/social/facebook",
+            "description": "Uses the HttpOnly access cookie captured by Postman."
+          }
+        },
+        {
+          "name": "Apple unlink",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/users/me/social/apple",
+            "description": "Uses the HttpOnly access cookie captured by Postman."
+          }
+        },
+        {
+          "name": "Logout current session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/sessions/logout",
+            "description": "Uses the HttpOnly access cookie captured by Postman."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Central Validation",
+      "item": [
+        {
+          "name": "Validate API key",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Nexera-API-Key-ID",
+                "value": "{{api_key_id}}"
+              },
+              {
+                "key": "X-Nexera-API-Key-Secret",
+                "value": "{{api_key_secret}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/integration/api-key/validate"
+          }
+        },
+        {
+          "name": "Fetch application setup config",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Nexera-API-Key-ID",
+                "value": "{{api_key_id}}"
+              },
+              {
+                "key": "X-Nexera-API-Key-Secret",
+                "value": "{{api_key_secret}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/integration/application/config",
+            "description": "Returns the API-key-scoped setup config for wiring Nexera Auth into a customer backend."
+          }
+        },
+        {
+          "name": "Validate central session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Nexera-API-Key-ID",
+                "value": "{{api_key_id}}"
+              },
+              {
+                "key": "X-Nexera-API-Key-Secret",
+                "value": "{{api_key_secret}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/integration/sessions/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicSessionId\": \"{{publicSessionId}}\",\n  \"requiredPublicRoleIds\": [\"{{publicRoleId}}\"],\n  \"includeUser\": true,\n  \"includeRole\": true,\n  \"includeClaims\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Validate access token centrally",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Nexera-API-Key-ID",
+                "value": "{{api_key_id}}"
+              },
+              {
+                "key": "X-Nexera-API-Key-Secret",
+                "value": "{{api_key_secret}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/integration/tokens/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{access_token}}\",\n  \"token_type_hint\": \"access_token\",\n  \"includeUser\": true,\n  \"includeSession\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "OAuth introspection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Nexera-API-Key-ID",
+                "value": "{{api_key_id}}"
+              },
+              {
+                "key": "X-Nexera-API-Key-Secret",
+                "value": "{{api_key_secret}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/oauth2/introspect",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{access_token}}\",\n  \"token_type_hint\": \"access_token\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Local JWT and OIDC",
+      "item": [
+        {
+          "name": "OIDC discovery",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/.well-known/openid-configuration"
+          }
+        },
+        {
+          "name": "Client OIDC discovery",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/clients/{{clientId}}/.well-known/openid-configuration"
+          }
+        },
+        {
+          "name": "JWKS",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/public/api/v1/.well-known/jwks.json"
+          }
+        },
+        {
+          "name": "Authorization-code token exchange",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/oauth2/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "authorization_code"
+                },
+                {
+                  "key": "clientId",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "code",
+                  "value": "{{authorization_code}}"
+                },
+                {
+                  "key": "redirect_uri",
+                  "value": "{{redirect_uri}}"
+                },
+                {
+                  "key": "code_verifier",
+                  "value": "{{code_verifier}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Userinfo with Bearer token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/oauth2/userinfo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hybrid Revocation Checks",
+      "item": [
+        {
+          "name": "Poll revocation feed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Nexera-API-Key-ID",
+                "value": "{{api_key_id}}"
+              },
+              {
+                "key": "X-Nexera-API-Key-Secret",
+                "value": "{{api_key_secret}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/integration/revocations?limit=100"
+          }
+        },
+        {
+          "name": "Single revocation check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Nexera-API-Key-ID",
+                "value": "{{api_key_id}}"
+              },
+              {
+                "key": "X-Nexera-API-Key-Secret",
+                "value": "{{api_key_secret}}"
+              }
+            ],
+            "url": "{{base_url}}/public/api/v1/integration/revocations/check",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicSessionId\": \"{{publicSessionId}}\",\n  \"sub\": \"{{publicUserId}}\",\n  \"publicUserId\": \"{{publicUserId}}\",\n  \"publicRoleId\": \"{{publicRoleId}}\",\n  \"jti\": \"{{access_token_jti}}\",\n  \"iat\": \"{{access_token_iat}}\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

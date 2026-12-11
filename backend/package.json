@@ -1,0 +1,39 @@
+{
+  "name": "nexera-backend",
+  "version": "0.1.0",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon --signal SIGTERM scripts/devServer.js",
+    "start": "node server.js",
+    "db:init": "node scripts/bootstrapDatabase.js",
+    "db:cleanup:test-data": "node scripts/cleanupSandboxData.js",
+    "db:merge:legacy-test": "node scripts/mergeLegacyTestDatabase.js",
+    "db:migrate:public-user-ids": "node scripts/migrateTenantPublicUserIds.js",
+    "db:migrate:public-client-ids": "node scripts/migrateApplicationClientIds.js",
+    "db:migrate:public-session-role-ids": "node scripts/migratePublicSessionAndRoleIds.js",
+    "db:migrate:keynivo:test": "node scripts/migrateKeynivoTest.js",
+    "db:migrate:keynivo:prod": "node scripts/migrateKeynivoProduction.js",
+    "db:schema": "node dbSchema.js",
+    "db:schema:all": "node dbSchema.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^13.3.1",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "express-rate-limit": "^7.5.1",
+    "express-validator": "^7.2.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.14.2",
+    "nodemailer": "^10.6.6",
+    "razorpay": "^2.9.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

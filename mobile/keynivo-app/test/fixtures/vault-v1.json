@@ -1,0 +1,51 @@
+{
+  "rootKey": "EBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8",
+  "phrase": "fox turtle oak school bike coyote muscle proud guess drive fold stomach",
+  "vault": {
+    "schemaVersion": 1,
+    "vaultId": "000102030405060708090a0b0c0d0e0f",
+    "keyGeneration": 1,
+    "entries": [
+      {
+        "id": "102132435465768798a9bacbdcedfe0f",
+        "issuer": "Example 🔐",
+        "account": "teste+é@example.invalid",
+        "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+        "algorithm": "SHA1",
+        "digits": 8,
+        "period": 30
+      }
+    ]
+  },
+  "local": {
+    "formatVersion": 1,
+    "algorithm": "AES-256-GCM",
+    "purpose": "local",
+    "vaultId": "000102030405060708090a0b0c0d0e0f",
+    "keyGeneration": 1,
+    "nonce": "bG1ub3BxcnN0dXZ3",
+    "ciphertext": "-2Ex6SKY6bbWbLblQqNx-jpApbRjoGZ0Pf8HOjiNssA8E7UQypVq9VsqoXpqbm8g4XB8yYi2ThBUaCxj3gtHYrHsVrzwSTlJDgYV6OfPNNMHgwLYs5rJDmVCdUOaBaxGtC1hOhGtXQBu3Sy5S2CTCA0hx4nDK_mILw3s56I1MTDQPmmxLwL4LGl9hV1V18aG0IsYrFUQUnJLHsrP0iKBS0vG45QYmGU065u_9eyDIS7H5PVDuxBj0vbl7ebrVKr0rObTk8ApyaiPGV2OieXWv1WbVYrTn91enYFG6FLBMc76WSpwXPSBn_gxs7Lv5am9fO-M5sMHtqtapmAaxvhR0sdRncKOtBX5Vom3gRI4dZUh3LRVxy5Z9REFF2qT1MVfY2WuSYWuxA7tA7o"
+  },
+  "backup": {
+    "formatVersion": 1,
+    "vault": {
+      "formatVersion": 1,
+      "algorithm": "AES-256-GCM",
+      "purpose": "backup",
+      "vaultId": "000102030405060708090a0b0c0d0e0f",
+      "keyGeneration": 1,
+      "nonce": "eHl6e3x9fn-AgYKD",
+      "ciphertext": "5FkHIxChkb4VK7Kz2e46USpaxqGOYsrJVxqIQk57yVZQjIJ7N9zQtfN6l8KOK5k85wNcHemk4gXg-eeLi3EtQEeneFzhP4e93H7M_xyZqmxEAQtUs_ahwk-8EVWwIERUY8e4OQoHY1z4oJVaD9J4X7n14HMrbW9RsGrTrSBv0OZrgQ_xQ6ENhEFNtAfT04wZu02nCKD1KsZzKOpZfrlztQ-QjdecBpToLrb3uVwFhk2cLpFCuqC-Jqsslrw3CHt0r2pVO5Wzw8247kVBHnATuSkD2Cobq23SercGFNbxVKFdjda3mncLBRRUi94x3mvpW2dREq8zOagDrkFIblh-hpvGfaB8ucwDnfKoamZaM3eVH5syg-nMcVY3DGqnTH86pRmXzezohgK0evw"
+    },
+    "recovery": {
+      "formatVersion": 1,
+      "algorithm": "AES-256-GCM",
+      "vaultId": "000102030405060708090a0b0c0d0e0f",
+      "keyGeneration": 1,
+      "recoveryGeneration": 1,
+      "salt": "PD0-P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWls",
+      "nonce": "MDEyMzQ1Njc4OTo7",
+      "ciphertext": "0ExjabYI2PiO4sTw0Ut7_JGy6o6hSpnC_6I4eYHWDsR8fJtNVNZVhpq9HLMXdGTc"
+    }
+  }
+}

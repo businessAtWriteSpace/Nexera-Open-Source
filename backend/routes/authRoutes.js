@@ -1,0 +1,466 @@
+const express = require("express");
+const authMiddleware = require("../middleware/authMiddleware");
+const { issueCsrfToken, requireCsrfToken } = require("../middleware/csrfProtection");
+const {
+  accountDeletionOtpTargetLimiter,
+  accountDeletionVerifyTargetLimiter,
+  authLimiter,
+  developerSignupTargetLimiter,
+  emailChangeTargetLimiter,
+  emailChangeVerifyTargetLimiter,
+  loginOtpRequestTargetLimiter,
+  loginOtpVerifyTargetLimiter,
+  loginPasswordTargetLimiter,
+  passwordChangeTargetLimiter,
+  passwordResetTargetLimiter,
+  passwordResetVerifyTargetLimiter,
+  signupVerificationTargetLimiter,
+  tenantLoginOtpRequestTargetLimiter,
+  tenantLoginOtpVerifyTargetLimiter,
+  tenantLoginPasswordTargetLimiter,
+  tenantSignupTargetLimiter,
+} = require("../middleware/rateLimiter");
+const {
+  adminLoginValidation,
+  developerLoginValidation,
+  signupValidation,
+  verificationValidation,
+  resendVerificationValidation,
+  loginOtpRequestValidation,
+  loginOtpVerifyValidation,
+  tenantLoginOtpRequestValidation,
+  tenantLoginOtpVerifyValidation,
+  tenantPasskeyLoginOptionsValidation,
+  tenantPasskeyLoginVerifyValidation,
+  tenantLoginValidation,
+  passkeyRegistrationOptionsValidation,
+  passkeyRegistrationVerifyValidation,
+  passkeyRenameValidation,
+  passkeyDeleteValidation,
+  totpEnrollmentOptionsValidation,
+  totpEnrollmentVerifyValidation,
+  totpRecoveryRotateValidation,
+  totpDisableValidation,
+  totpMfaLoginVerifyValidation,
+  totpMfaEnrollmentOptionsValidation,
+  totpMfaEnrollmentVerifyValidation,
+  tenantSignupValidation,
+  tenantSignupVerificationValidation,
+  tenantSignupResendValidation,
+  forgotPasswordValidation,
+  resetPasswordValidation,
+  changeEmailValidation,
+  verifyChangeEmailValidation,
+  changePasswordValidation,
+  setPasswordValidation,
+  deleteTenantAccountValidation,
+  deleteTenantAccountOtpRequestValidation,
+  deleteTenantAccountOtpVerifyValidation,
+  signup,
+  developerLogin,
+  tenantLogin,
+  completeSocialLogin,
+  getSocialLinkStatus,
+  completeSocialLink,
+  unlinkSocialLink,
+  tenantSignup,
+  verifyTenantSignup,
+  resendTenantSignupOtp,
+  adminLogin,
+  me,
+  refresh,
+  logout,
+  logoutAll,
+  verifyEmail,
+  resendEmailVerification,
+  requestLoginOtp,
+  verifyLoginOtp,
+  requestTenantLoginOtp,
+  verifyTenantLoginOtp,
+  requestTenantPasskeyLoginOptions,
+  verifyTenantPasskeyLogin,
+  requestPasskeyRegistrationOptions,
+  verifyPasskeyRegistrationForCurrentUser,
+  listCurrentUserPasskeys,
+  renameCurrentUserPasskey,
+  deleteCurrentUserPasskey,
+  getCurrentUserTotpStatus,
+  requestCurrentUserTotpEnrollmentOptions,
+  verifyCurrentUserTotpEnrollment,
+  rotateCurrentUserTotpRecoveryCodes,
+  deleteCurrentUserTotpFactor,
+  verifyTotpMfaLogin,
+  requestTotpMfaEnrollmentOptions,
+  verifyTotpMfaEnrollment,
+  forgotPassword,
+  resetPassword,
+  requestChangeEmailForRole,
+  requestChangeEmailOtpForRole,
+  verifyChangeEmailForRole,
+  verifyChangeEmailOtpForRole,
+  changePassword,
+  setPassword,
+  deleteTenantAccountForUser,
+  requestDeleteTenantAccountOtp,
+  verifyDeleteTenantAccountOtp,
+} = require("../controllers/authController");
+
+const v1PublicAuthRouter = express.Router();
+const v1DeveloperAuthRouter = express.Router();
+const v1PlatformAdminAuthRouter = express.Router();
+const csrfForBrowserRequests = requireCsrfToken();
+
+v1PublicAuthRouter.get("/security/csrf", issueCsrfToken);
+v1PublicAuthRouter.use(csrfForBrowserRequests);
+v1PublicAuthRouter.post("/users/signup", authLimiter, tenantSignupTargetLimiter, tenantSignupValidation, tenantSignup);
+v1PublicAuthRouter.post(
+  "/users/signup/verify",
+  authLimiter,
+  signupVerificationTargetLimiter,
+  tenantSignupVerificationValidation,
+  verifyTenantSignup
+);
+v1PublicAuthRouter.post(
+  "/users/signup/resend-otp",
+  authLimiter,
+  tenantSignupTargetLimiter,
+  tenantSignupResendValidation,
+  resendTenantSignupOtp
+);
+v1PublicAuthRouter.post(
+  "/sessions/login",
+  authLimiter,
+  tenantLoginPasswordTargetLimiter,
+  tenantLoginValidation,
+  tenantLogin
+);
+v1PublicAuthRouter.post(
+  "/sessions/login/otp/request",
+  authLimiter,
+  tenantLoginOtpRequestTargetLimiter,
+  tenantLoginOtpRequestValidation,
+  requestTenantLoginOtp
+);
+v1PublicAuthRouter.post(
+  "/sessions/login/otp/verify",
+  authLimiter,
+  tenantLoginOtpVerifyTargetLimiter,
+  tenantLoginOtpVerifyValidation,
+  verifyTenantLoginOtp
+);
+v1PublicAuthRouter.post(
+  "/sessions/passkeys/login/options",
+  authLimiter,
+  tenantLoginOtpRequestTargetLimiter,
+  tenantPasskeyLoginOptionsValidation,
+  requestTenantPasskeyLoginOptions
+);
+v1PublicAuthRouter.post(
+  "/sessions/passkeys/login/verify",
+  authLimiter,
+  tenantLoginOtpVerifyTargetLimiter,
+  tenantPasskeyLoginVerifyValidation,
+  verifyTenantPasskeyLogin
+);
+v1PublicAuthRouter.post(
+  "/sessions/mfa/totp/verify",
+  authLimiter,
+  tenantLoginOtpVerifyTargetLimiter,
+  totpMfaLoginVerifyValidation,
+  verifyTotpMfaLogin
+);
+v1PublicAuthRouter.post(
+  "/sessions/mfa/totp/enrollment/options",
+  authLimiter,
+  tenantLoginOtpRequestTargetLimiter,
+  totpMfaEnrollmentOptionsValidation,
+  requestTotpMfaEnrollmentOptions
+);
+v1PublicAuthRouter.post(
+  "/sessions/mfa/totp/enrollment/verify",
+  authLimiter,
+  tenantLoginOtpVerifyTargetLimiter,
+  totpMfaEnrollmentVerifyValidation,
+  verifyTotpMfaEnrollment
+);
+v1PublicAuthRouter.post("/sessions/social/:provider/complete", authLimiter, completeSocialLogin);
+v1PublicAuthRouter.post(
+  "/users/password/forgot",
+  authLimiter,
+  passwordResetTargetLimiter,
+  forgotPasswordValidation,
+  forgotPassword
+);
+v1PublicAuthRouter.post(
+  "/users/password/reset",
+  authLimiter,
+  passwordResetVerifyTargetLimiter,
+  resetPasswordValidation,
+  resetPassword
+);
+v1PublicAuthRouter.post("/users/password/set", authLimiter, authMiddleware, setPasswordValidation, setPassword);
+v1PublicAuthRouter.get("/users/me/social/:provider", authMiddleware, getSocialLinkStatus);
+v1PublicAuthRouter.post("/users/me/social/:provider/complete", authLimiter, authMiddleware, completeSocialLink);
+v1PublicAuthRouter.delete("/users/me/social/:provider", authLimiter, authMiddleware, unlinkSocialLink);
+v1PublicAuthRouter.get("/users/me/passkeys", authMiddleware, listCurrentUserPasskeys);
+v1PublicAuthRouter.post(
+  "/users/me/passkeys/register/options",
+  authLimiter,
+  authMiddleware,
+  passkeyRegistrationOptionsValidation,
+  requestPasskeyRegistrationOptions
+);
+v1PublicAuthRouter.post(
+  "/users/me/passkeys/register/verify",
+  authLimiter,
+  authMiddleware,
+  passkeyRegistrationVerifyValidation,
+  verifyPasskeyRegistrationForCurrentUser
+);
+v1PublicAuthRouter.patch(
+  "/users/me/passkeys/:publicPasskeyId",
+  authLimiter,
+  authMiddleware,
+  passkeyRenameValidation,
+  renameCurrentUserPasskey
+);
+v1PublicAuthRouter.delete(
+  "/users/me/passkeys/:publicPasskeyId",
+  authLimiter,
+  authMiddleware,
+  passkeyDeleteValidation,
+  deleteCurrentUserPasskey
+);
+v1PublicAuthRouter.get("/users/me/mfa/totp", authMiddleware, getCurrentUserTotpStatus);
+v1PublicAuthRouter.post(
+  "/users/me/mfa/totp/enrollment/options",
+  authLimiter,
+  authMiddleware,
+  totpEnrollmentOptionsValidation,
+  requestCurrentUserTotpEnrollmentOptions
+);
+v1PublicAuthRouter.post(
+  "/users/me/mfa/totp/enrollment/verify",
+  authLimiter,
+  authMiddleware,
+  totpEnrollmentVerifyValidation,
+  verifyCurrentUserTotpEnrollment
+);
+v1PublicAuthRouter.post(
+  "/users/me/mfa/totp/recovery-codes/rotate",
+  authLimiter,
+  authMiddleware,
+  totpRecoveryRotateValidation,
+  rotateCurrentUserTotpRecoveryCodes
+);
+v1PublicAuthRouter.delete(
+  "/users/me/mfa/totp",
+  authLimiter,
+  authMiddleware,
+  totpDisableValidation,
+  deleteCurrentUserTotpFactor
+);
+v1PublicAuthRouter.post(
+  "/users/email-change/request",
+  authLimiter,
+  authMiddleware,
+  emailChangeTargetLimiter,
+  changeEmailValidation,
+  (req, res, next) => requestChangeEmailForRole(req, res, next, "tenant_user")
+);
+v1PublicAuthRouter.post(
+  "/users/email-change/verify",
+  authLimiter,
+  authMiddleware,
+  emailChangeVerifyTargetLimiter,
+  verifyChangeEmailValidation,
+  (req, res, next) => verifyChangeEmailForRole(req, res, next, "tenant_user")
+);
+v1PublicAuthRouter.post(
+  "/users/email-change/otp/request",
+  authLimiter,
+  authMiddleware,
+  emailChangeTargetLimiter,
+  changeEmailValidation,
+  (req, res, next) => requestChangeEmailOtpForRole(req, res, next, "tenant_user")
+);
+v1PublicAuthRouter.post(
+  "/users/email-change/otp/verify",
+  authLimiter,
+  authMiddleware,
+  emailChangeVerifyTargetLimiter,
+  verifyChangeEmailValidation,
+  (req, res, next) => verifyChangeEmailOtpForRole(req, res, next, "tenant_user")
+);
+v1PublicAuthRouter.post("/tokens/refresh", authLimiter, refresh);
+v1PublicAuthRouter.post("/sessions/logout", authMiddleware, logout);
+v1PublicAuthRouter.post("/sessions/logout-all", authMiddleware, logoutAll);
+v1PublicAuthRouter.get("/users/me", authMiddleware, me);
+v1PublicAuthRouter.post(
+  "/users/password/change",
+  authLimiter,
+  authMiddleware,
+  passwordChangeTargetLimiter,
+  changePasswordValidation,
+  changePassword
+);
+v1PublicAuthRouter.delete(
+  "/users/me/delete-request",
+  authLimiter,
+  authMiddleware,
+  deleteTenantAccountValidation,
+  deleteTenantAccountForUser
+);
+v1PublicAuthRouter.post(
+  "/users/me/delete-request",
+  authLimiter,
+  authMiddleware,
+  deleteTenantAccountValidation,
+  deleteTenantAccountForUser
+);
+v1PublicAuthRouter.post(
+  "/users/me/delete-request/otp/request",
+  authLimiter,
+  authMiddleware,
+  accountDeletionOtpTargetLimiter,
+  deleteTenantAccountOtpRequestValidation,
+  requestDeleteTenantAccountOtp
+);
+v1PublicAuthRouter.post(
+  "/users/me/delete-request/otp/verify",
+  authLimiter,
+  authMiddleware,
+  accountDeletionVerifyTargetLimiter,
+  deleteTenantAccountOtpVerifyValidation,
+  verifyDeleteTenantAccountOtp
+);
+
+v1DeveloperAuthRouter.use(csrfForBrowserRequests);
+v1DeveloperAuthRouter.post(
+  "/sessions/login",
+  authLimiter,
+  loginPasswordTargetLimiter,
+  developerLoginValidation,
+  developerLogin
+);
+v1DeveloperAuthRouter.post(
+  "/sessions/login/otp/request",
+  authLimiter,
+  loginOtpRequestTargetLimiter,
+  loginOtpRequestValidation,
+  requestLoginOtp
+);
+v1DeveloperAuthRouter.post(
+  "/sessions/login/otp/verify",
+  authLimiter,
+  loginOtpVerifyTargetLimiter,
+  loginOtpVerifyValidation,
+  verifyLoginOtp
+);
+v1DeveloperAuthRouter.post("/signup/request", authLimiter, developerSignupTargetLimiter, signupValidation, signup);
+v1DeveloperAuthRouter.post(
+  "/signup/verify",
+  authLimiter,
+  signupVerificationTargetLimiter,
+  verificationValidation,
+  verifyEmail
+);
+v1DeveloperAuthRouter.post(
+  "/signup/resend-otp",
+  authLimiter,
+  developerSignupTargetLimiter,
+  resendVerificationValidation,
+  resendEmailVerification
+);
+v1DeveloperAuthRouter.post(
+  "/me/email-change/request",
+  authLimiter,
+  authMiddleware,
+  emailChangeTargetLimiter,
+  changeEmailValidation,
+  (req, res, next) => requestChangeEmailForRole(req, res, next, "developer")
+);
+v1DeveloperAuthRouter.post(
+  "/me/email-change/verify",
+  authLimiter,
+  authMiddleware,
+  emailChangeVerifyTargetLimiter,
+  verifyChangeEmailValidation,
+  (req, res, next) => verifyChangeEmailForRole(req, res, next, "developer")
+);
+v1DeveloperAuthRouter.post(
+  "/me/email-change/otp/request",
+  authLimiter,
+  authMiddleware,
+  emailChangeTargetLimiter,
+  changeEmailValidation,
+  (req, res, next) => requestChangeEmailOtpForRole(req, res, next, "developer")
+);
+v1DeveloperAuthRouter.post(
+  "/me/email-change/otp/verify",
+  authLimiter,
+  authMiddleware,
+  emailChangeVerifyTargetLimiter,
+  verifyChangeEmailValidation,
+  (req, res, next) => verifyChangeEmailOtpForRole(req, res, next, "developer")
+);
+v1DeveloperAuthRouter.post(
+  "/me/password/change",
+  authLimiter,
+  authMiddleware,
+  passwordChangeTargetLimiter,
+  changePasswordValidation,
+  changePassword
+);
+v1DeveloperAuthRouter.delete(
+  "/me/delete-request",
+  authLimiter,
+  authMiddleware,
+  deleteTenantAccountValidation,
+  deleteTenantAccountForUser
+);
+v1DeveloperAuthRouter.post(
+  "/me/delete-request/otp/request",
+  authLimiter,
+  authMiddleware,
+  accountDeletionOtpTargetLimiter,
+  deleteTenantAccountOtpRequestValidation,
+  requestDeleteTenantAccountOtp
+);
+v1DeveloperAuthRouter.post(
+  "/me/delete-request/otp/verify",
+  authLimiter,
+  authMiddleware,
+  accountDeletionVerifyTargetLimiter,
+  deleteTenantAccountOtpVerifyValidation,
+  verifyDeleteTenantAccountOtp
+);
+
+v1PlatformAdminAuthRouter.use(csrfForBrowserRequests);
+v1PlatformAdminAuthRouter.post(
+  "/sessions/login",
+  authLimiter,
+  loginPasswordTargetLimiter,
+  adminLoginValidation,
+  adminLogin
+);
+v1PlatformAdminAuthRouter.post(
+  "/sessions/login/otp/request",
+  authLimiter,
+  loginOtpRequestTargetLimiter,
+  loginOtpRequestValidation,
+  requestLoginOtp
+);
+v1PlatformAdminAuthRouter.post(
+  "/sessions/login/otp/verify",
+  authLimiter,
+  loginOtpVerifyTargetLimiter,
+  loginOtpVerifyValidation,
+  verifyLoginOtp
+);
+
+module.exports = {
+  v1PublicAuthRouter,
+  v1DeveloperAuthRouter,
+  v1PlatformAdminAuthRouter,
+};

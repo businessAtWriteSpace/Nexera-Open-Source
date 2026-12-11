@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Keynivo Authenticator | Delete your account</title>
+  <script type="module" src="./keynivo-delete-account.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6f8;
+      --card: #fff;
+      --ink: #17191c;
+      --muted: #4e5864;
+      --accent: #087451;
+      --accent-ink: #fff;
+      --border: #d6dce2;
+      --danger: #a81b40;
+      --danger-ink: #fff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #050709;
+        --card: #11191a;
+        --ink: #f3f7f5;
+        --muted: #b3c4bc;
+        --accent: #65d9a8;
+        --accent-ink: #061f16;
+        --border: #354544;
+        --danger: #ff9bb3;
+        --danger-ink: #380715;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
+    main { max-width: 46rem; margin: clamp(1rem, 6vw, 5rem) auto; padding: 0 1rem; }
+    article { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; padding: clamp(1.25rem, 5vw, 3rem); }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+    header p, section p { margin: 0 0 .85rem; overflow-wrap: anywhere; }
+    header p:last-child, section p:last-child { margin-bottom: 0; }
+    header .brand { color: var(--accent); font-weight: 700; margin-bottom: .5rem; }
+    header .publisher { color: var(--muted); margin-top: .65rem; }
+    h1 { font-size: clamp(1.8rem, 6vw, 2.8rem); line-height: 1.16; margin: 0; }
+    h2 { font-size: 1.15rem; line-height: 1.35; margin: 0 0 .6rem; }
+    section { margin-top: 1.5rem; }
+    a { color: var(--accent); text-underline-offset: .15em; }
+    form h2 { margin-bottom: .85rem; }
+    label { font-weight: 650; }
+    fieldset { display: grid; gap: .65rem; min-inline-size: 0; border: 0; padding: 0; margin: 0; }
+    input:not([type="checkbox"]) {
+      display: block;
+      width: 100%;
+      min-height: 3rem;
+      border: 1px solid var(--border);
+      border-radius: .6rem;
+      padding: .65rem .8rem;
+      font: inherit;
+      background: var(--card);
+      color: var(--ink);
+    }
+    .help { color: var(--muted); font-size: .92rem; }
+    .checkbox { display: flex; align-items: baseline; gap: .65rem; min-height: 2.75rem; margin-top: .35rem; }
+    input[type="checkbox"] { accent-color: var(--accent); flex: none; width: 1rem; height: 1rem; margin: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+    button {
+      min-height: 2.75rem;
+      padding: .55rem .85rem;
+      border: 1px solid var(--accent);
+      border-radius: .6rem;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button.secondary { color: var(--ink); background: var(--card); border-color: var(--border); }
+    button.destructive { color: var(--danger-ink); background: var(--danger); border-color: var(--danger); }
+    button:disabled, fieldset:disabled button { opacity: .65; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    #status { color: var(--muted); margin-top: .85rem; }
+    #status:empty { margin: 0; }
+    #status[data-error] { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <main>
+    <article>
+      <header>
+        <p class="brand">Keynivo Authenticator</p>
+        <h1>Delete your Keynivo account</h1>
+        <p class="publisher">WriteSpace Infotech Private Limited</p>
+      </header>
+
+      <section aria-label="Account deletion by code">
+        <form id="request-code" method="post" hidden>
+          <h2>Delete your account with a code</h2>
+          <fieldset>
+            <label for="registered-email">Registered email address</label>
+            <input id="registered-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" aria-describedby="email-help" required>
+            <p id="email-help" class="help">Enter the email on your Keynivo account. If you used Apple’s Hide My Email, use the relay address registered with Keynivo.</p>
+            <div class="actions"><button type="submit">Send deletion code</button></div>
+          </fieldset>
+        </form>
+
+        <form id="confirm-deletion" method="post" hidden>
+          <fieldset>
+            <label for="deletion-code">Six-digit email code</label>
+            <input id="deletion-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="code-help" required>
+            <p id="code-help" class="help">The code expires after 10 minutes. Wait at least a minute before requesting another code.</p>
+            <label class="checkbox"><input id="confirm-permanent" type="checkbox" autocomplete="off" required> I understand that account deletion is permanent.</label>
+            <div class="actions">
+              <button type="submit" class="destructive">Delete account permanently</button>
+              <button id="start-over" type="button" class="secondary">Use a different email</button>
+              <button id="resend-code" type="button" class="secondary">Send another code</button>
+            </div>
+          </fieldset>
+        </form>
+
+        <p id="status" role="status"></p>
+        <div id="deleted" hidden>
+          <h2 id="deleted-title" tabindex="-1">Your Keynivo account has been deleted</h2>
+          <p>If you used Sign in with Apple, you can also remove Keynivo from your Apple Account settings. <a href="https://support.apple.com/en-us/102571" rel="noreferrer">Manage Sign in with Apple</a>.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="data-heading">
+        <h2 id="data-heading">What happens to your data</h2>
+        <p>Deletion removes your Keynivo account, profile, linked sign-in identities, verification records, active sessions, and any associated Keynivo vault data stored on our servers.</p>
+        <p>When deletion is confirmed by code, a security record containing keyed hashes and the time of deletion prevents sign-ins already in progress from recreating the account. It applies for up to 10 minutes. Expired records are removed during later sign-in or deletion activity.</p>
+        <p>Your authenticator vault and local archive remain on your device. Files you saved or shared remain in the locations you chose and can be removed there.</p>
+      </section>
+
+      <section aria-labelledby="help-heading">
+        <h2 id="help-heading">Need help?</h2>
+        <p>If you can’t access your registered email or complete this request, contact the operator of this Keynivo service. Keep your verification code, passwords, and recovery phrase private.</p>
+        <p><a href="./keynivo-privacy-policy.html">Keynivo Privacy Policy</a></p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

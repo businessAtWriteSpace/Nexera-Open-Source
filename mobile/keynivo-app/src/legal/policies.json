@@ -1,0 +1,107 @@
+{
+  "privacy": {
+    "title": "Keynivo Privacy Policy",
+    "sections": [
+      {
+        "heading": "Who provides Keynivo",
+        "paragraphs": [
+          "Keynivo generates authenticator codes on your device. If this build connects to a Nexera service, its operator handles account and cloud data. Ask that operator for its privacy policy."
+        ]
+      },
+      {
+        "heading": "Account and sign-in information",
+        "paragraphs": [
+          "A Keynivo account is optional. The configured Nexera service uses your email address, display name, and account identifier to manage your account. For email sign-in, Keynivo sends credentials over HTTPS and the server stores a password hash. The service may send a verification code to your email address.",
+          "If you choose Google or Apple sign-in where available, the provider handles its sign-in screen and shares an account identifier and available profile information, such as a verified email address and name. The configured server uses this information to create your Keynivo account or sign you in. The provider’s privacy policy applies to its sign-in service.",
+          "The configured server uses verification and session records to verify your email, keep you signed in, and protect the service from abuse. Keynivo stores the active account credential in your device’s secure storage."
+        ]
+      },
+      {
+        "heading": "Authenticator vault and device permissions",
+        "paragraphs": [
+          "Keynivo processes your service names, account labels, setup keys, and generated codes on your device. It stores your vault in encrypted form and keeps the vault key in your device’s protected storage. In version 1.0.1, if you enable app lock in Settings, the operating system handles authentication using your device’s supported security methods, such as its passcode or biometrics.",
+          "When you scan a setup QR code, Keynivo uses the camera with your permission and reads the setup information on your device. You can enter setup details manually instead. When you copy a code, Keynivo puts it on your device’s clipboard and attempts to clear it after a short time if the clipboard still contains that code.",
+          "When you transfer authenticators in version 1.0.1, Keynivo creates temporary QR codes containing the selected authenticator details and setup keys. The receiving device scans these codes directly. Keep transfer QR codes private because anyone who scans them can use the selected authenticators.",
+          "In version 1.0.0, creating a vault requires a Keynivo account and the operating system handles enrolled biometrics to unlock the vault. This version uses a recovery phrase on the device to restore an available encrypted local archive or compatible backup file. If you export the phrase as a PDF or SVG, you choose where to save it. The destination may have its own privacy policy. Keep the phrase private and separate from any backup."
+        ]
+      },
+      {
+        "heading": "Cloud sync",
+        "paragraphs": [
+          "Cloud sync stores your authenticator entries with your Keynivo account so you can use them on your signed-in devices. Entries include service names, account labels, setup keys, and code settings. Keynivo continues to generate codes on your devices.",
+          "In version 1.0.1, you turn on Cloud backup separately on each device. In version 1.0.2 and later, Keynivo syncs your vault when you sign in where cloud sync is available, including existing entries in a vault on that device. You can use Keynivo signed out to maintain a local vault and generate codes offline.",
+          "Keynivo sends synced entries over HTTPS, and the configured server encrypts them at rest. The server decrypts the entries for retrieval by your authenticated Keynivo devices. If you sign out, the local vault stays on that device and your cloud vault stays with your account. Deleting your Keynivo account removes its cloud vault."
+        ]
+      },
+      {
+        "heading": "Service operation, sharing, and support",
+        "paragraphs": [
+          "When Keynivo connects to the account or update service, it sends the app version and platform. The service also receives network information, such as the IP address, as part of the request. The configured server uses this information to respond, check version compatibility, and help secure the service.",
+          "Builds configured by the operator to use Firebase may send technical information to Firebase.",
+          "Hosting and email delivery providers chosen by the operator may process information needed to run the service and deliver verification messages."
+        ]
+      },
+      {
+        "heading": "Retention and your choices",
+        "paragraphs": [
+          "Email verification codes and account sessions expire. Contact your Nexera operator for its data retention and access policies.",
+          "You can request deletion of your Keynivo account from Manage account in the app. After confirmation, the server removes the online account and its cloud vault, and the app clears the local vault on that device.",
+          "For up to 10 minutes after deletion, a security record based on keyed hashes prevents sign-ins already in progress from recreating the account. Expired records are removed during later sign-in or deletion activity.",
+          "You can remove individual authenticator entries in Keynivo and manage camera permission in your device settings. In version 1.0.1, you can clear the local vault while signed out using Delete local data in Manage account. Save the recovery options provided by the services you protect before clearing data or removing the app.",
+          "For privacy questions and data requests, contact the operator of your Nexera service. Keep passwords, setup keys, verification codes, and transfer QR codes out of support messages."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Keynivo Terms and Conditions",
+    "sections": [
+      {
+        "heading": "Using Keynivo",
+        "paragraphs": [
+          "Use Keynivo lawfully and only for accounts you own or are authorized to manage. Review the service terms from the operator of the configured Nexera server before creating a cloud account."
+        ]
+      },
+      {
+        "heading": "Your account and device",
+        "paragraphs": [
+          "Provide accurate account information and keep your sign-in credentials and device secure. Creating a Keynivo account requires an internet connection and an available sign-in method. In version 1.0.1, the local vault is available without an account, and you can enable app lock using supported device authentication. Version 1.0.0 requires a Keynivo account to create a vault and supported biometrics to unlock it.",
+          "After you set up a vault, Keynivo can generate codes offline on that device. Each service controls how it accepts codes and handles its own account recovery. If you use Google or Apple to sign in to Keynivo, the provider’s terms apply to its sign-in service."
+        ]
+      },
+      {
+        "heading": "Local vault and device transfer",
+        "paragraphs": [
+          "In version 1.0.1, you can transfer selected authenticators by showing the transfer QR codes on your old device and scanning them in Keynivo on the new device. Keep transfer QR codes private. Removing the app, clearing app data, losing your device, or changing its security settings can make the local vault unavailable.",
+          "In version 1.0.0, restoring your vault requires an available encrypted archive or compatible backup file and its matching recovery phrase. Keep your recovery phrase private and retain any compatible backup file you rely on.",
+          "Save the recovery options or backup codes supplied by the services you protect. You may need those options if you lose access to your Keynivo vault."
+        ]
+      },
+      {
+        "heading": "Cloud sync",
+        "paragraphs": [
+          "Cloud sync uses your Keynivo account to keep authenticator entries available on multiple devices. To use it in version 1.0.1, turn on Cloud backup on each device. In version 1.0.2 and later, signing in where cloud sync is available connects this device's vault to your account. You can use a local vault while signed out.",
+          "Protect your Keynivo sign-in and only sign in on devices you control. Other devices signed in to your Keynivo account can receive your synced authenticators. Internet access is required to sync changes."
+        ]
+      },
+      {
+        "heading": "Acceptable use",
+        "paragraphs": [
+          "Do not use Keynivo to access another person’s accounts without authorization, impersonate someone, distribute malicious software, or interfere with the account service. The service operator may restrict account access to address abuse, protect users or the service, or comply with legal obligations."
+        ]
+      },
+      {
+        "heading": "Updates and availability",
+        "paragraphs": [
+          "The configured Nexera server may require a minimum supported version for security or compatibility. Account features may depend on the network, the device, or the availability of a sign-in provider."
+        ]
+      },
+      {
+        "heading": "Contact",
+        "paragraphs": [
+          "For account or cloud service questions, contact the operator of your Nexera service."
+        ]
+      }
+    ]
+  }
+}
