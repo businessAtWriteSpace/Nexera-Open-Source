@@ -2,9 +2,9 @@ name: Nexera CI
 
 on:
   pull_request:
-    branches: [Prod, Dev, Rohan]
+    branches: [main, Prod, Dev, Rohan]
   push:
-    branches: [Prod, Dev, Rohan]
+    branches: [main, Prod, Dev, Rohan]
   workflow_dispatch:
 
 permissions:
