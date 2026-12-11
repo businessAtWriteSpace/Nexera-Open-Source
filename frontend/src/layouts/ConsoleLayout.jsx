@@ -2,11 +2,11 @@ import { motion as Motion } from "framer-motion";
 import NexeraSurface from "../components/NexeraSurface";
 import ConsoleSidebar from "../components/ConsoleSidebar";
 
-export default function ConsoleLayout({ role, email, logout, children }) {
+export default function ConsoleLayout({ role, email, logout, showNavigation = true, children }) {
   return (
     <NexeraSurface>
       <div className="nexera-app-shell">
-        <ConsoleSidebar role={role} email={email} logout={logout} />
+        {showNavigation ? <ConsoleSidebar role={role} email={email} logout={logout} /> : null}
         <main className="nexera-app-main">
           <Motion.div
             className="nexera-app-content"

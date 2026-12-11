@@ -81,8 +81,9 @@ function loadRazorpayCheckoutScript() {
 
 export default function DeveloperBillingPage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const { appId } = useParams();
+  const recoveryOnly = user?.billingRecoveryOnly === true;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -110,6 +111,14 @@ export default function DeveloperBillingPage() {
       setError("");
 
       try {
+        if (recoveryOnly) {
+          const response = await developerApplicationsService.listBillingInvoices(null);
+          if (mounted) {
+            setBillingOverview(response);
+          }
+          return;
+        }
+
         const [appResponse, billingResponse] = await Promise.all([
           appId ? developerApplicationsService.getApplication(appId) : Promise.resolve({ application: null }),
           appId
@@ -140,7 +149,15 @@ export default function DeveloperBillingPage() {
     return () => {
       mounted = false;
     };
-  }, [appId, refreshTick]);
+  }, [appId, recoveryOnly, refreshTick]);
+
+  function onInvoicePaid() {
+    setMessage("Invoice payment verified.");
+    setRefreshTick((current) => current + 1);
+    if (recoveryOnly) {
+      void refreshUser().catch(() => {});
+    }
+  }
 
   async function startInvoicePayment(invoice) {
     setPayingInvoiceId(String(invoice.tenantInvoiceId));
@@ -153,6 +170,11 @@ export default function DeveloperBillingPage() {
         appId || null,
         invoice.tenantInvoiceId
       );
+      if (orderResponse.paid) {
+        onInvoicePaid();
+        setPayingInvoiceId("");
+        return;
+      }
 
       const razorpay = new window.Razorpay({
         key: orderResponse.key,
@@ -179,8 +201,7 @@ export default function DeveloperBillingPage() {
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
             });
-            setMessage("Invoice payment verified. Your dues are clear.");
-            setRefreshTick((current) => current + 1);
+            onInvoicePaid();
           } catch (requestError) {
             setError(requestError.response?.data?.error || "Unable to verify invoice payment.");
           } finally {
@@ -218,20 +239,26 @@ export default function DeveloperBillingPage() {
   }
 
   return (
-    <ConsoleLayout role="developer" email={user?.email} logout={logout}>
+    <ConsoleLayout role="developer" email={user?.email} logout={logout} showNavigation={!recoveryOnly}>
       <section className="nexera-dashboard-stack page-enter">
         <div className="nexera-wizard-topbar">
-          <Button variant="ghost" onClick={() => navigate("/developer")} className="justify-start">
-            <ArrowLeft size={16} />
-            Back to Applications
-          </Button>
+          {recoveryOnly ? (
+            <Button variant="ghost" onClick={logout}>Log out</Button>
+          ) : (
+            <Button variant="ghost" onClick={() => navigate("/developer")} className="justify-start">
+              <ArrowLeft size={16} />
+              Back to Applications
+            </Button>
+          )}
         </div>
 
         <div className="nexera-dashboard-hero">
           <span className="section-kicker">Developer Console</span>
-          <h1 className="nexera-dashboard-title">Billing Settings</h1>
+          <h1 className="nexera-dashboard-title">{recoveryOnly ? "Overdue invoices" : "Billing Settings"}</h1>
           <p className="nexera-dashboard-copy">
-            No card required. Invoices are generated first, and dues can be paid manually through Razorpay Checkout.
+            {recoveryOnly
+              ? "Your applications are paused. Pay the outstanding invoices to restore service."
+              : "View your invoices and pay outstanding balances through Razorpay Checkout."}
           </p>
         </div>
 
@@ -249,7 +276,7 @@ export default function DeveloperBillingPage() {
           </div>
         ) : null}
 
-        {stoppedApps.length ? (
+        {!recoveryOnly && stoppedApps.length ? (
           <div className="auth-error-banner nexera-danger-banner">
             <ShieldCheck size={16} />
             <span>
@@ -288,109 +315,114 @@ export default function DeveloperBillingPage() {
 
         {!loading && billingSettingsAvailable ? (
           <div className="grid gap-4">
-            <article className="nexera-wizard-panel">
-              <div className="nexera-panel-header">
-                <div>
-                  <div className="nexera-panel-kicker">Status</div>
-                  <h2 className="nexera-panel-title">{application?.name || "Billing overview"}</h2>
-                </div>
-                <Badge tone={policy?.paymentRequired ? "warning" : "success"}>
-                  {policy?.paymentRequired ? "Payment required" : "Payment optional"}
-                </Badge>
-              </div>
-
-              <div className="nexera-summary-grid nexera-billing-summary-grid">
-                <div className="nexera-summary-card">
-                  <span>Card setup</span>
-                  <strong>Not required</strong>
-                </div>
-                <div className="nexera-summary-card">
-                  <span>Payment mode</span>
-                  <strong>Pay invoice</strong>
-                </div>
-                <div className="nexera-summary-card">
-                  <span>Invoices</span>
-                  <strong>{invoices.length}</strong>
-                </div>
-                <div className="nexera-summary-card">
-                  <span>Outstanding dues</span>
-                  <strong>{formatCurrency(outstandingTotal)}</strong>
-                </div>
-              </div>
-            </article>
-
-            <article className="nexera-wizard-panel">
-              <div className="nexera-panel-header">
-                <div>
-                  <div className="nexera-panel-kicker">No card required</div>
-                  <h2 className="nexera-panel-title">Pay after invoice generation</h2>
-                </div>
-                <div className="nexera-card-icon">
-                  <ReceiptText size={18} />
-                </div>
-              </div>
-
-              <div className="nexera-console-note">
-                <ShieldCheck size={16} />
-                <span>
-                  Nexera does not store cards or collect recurring payment details. Once an invoice is issued, pay the exact outstanding
-                  amount through Razorpay Checkout from this page.
-                </span>
-              </div>
-            </article>
-
-            <article className="nexera-wizard-panel">
-              <div className="nexera-panel-header">
-                <div>
-                  <div className="nexera-panel-kicker">Applications</div>
-                  <h2 className="nexera-panel-title">Billing links</h2>
-                </div>
-                <Badge tone="info">{applications.length} app(s)</Badge>
-              </div>
-
-              <div className="nexera-billing-app-list">
-                {applications.length ? (
-                  applications.map((app) => (
-                    <div key={app.appId} className="nexera-billing-app-card">
-                      <div>
-                        <strong>{app.name}</strong>
-                        <p>{app.serviceStopReason === "none" ? app.setupStatus : app.serviceStopReason}</p>
-                      </div>
-                      <Badge tone={serviceTone(app)}>{serviceLabel(app)}</Badge>
+            {!recoveryOnly ? (
+              <>
+                <article className="nexera-wizard-panel">
+                  <div className="nexera-panel-header">
+                    <div>
+                      <div className="nexera-panel-kicker">Status</div>
+                      <h2 className="nexera-panel-title">{application?.name || "Billing overview"}</h2>
                     </div>
-                  ))
-                ) : (
-                  <div className="nexera-inline-placeholder">
-                    <Database size={16} />
-                    <span>No applications have been created yet.</span>
+                    <Badge tone={policy?.paymentRequired ? "warning" : "success"}>
+                      {policy?.paymentRequired ? "Payment required" : "Payment optional"}
+                    </Badge>
                   </div>
-                )}
-              </div>
 
-              <div className="nexera-panel-actions">
-                <Button onClick={restoreService} disabled={restoringService} variant="ghost">
-                  {restoringService ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}
-                  Refresh service state
-                </Button>
-              </div>
-            </article>
+                  <div className="nexera-summary-grid nexera-billing-summary-grid">
+                    <div className="nexera-summary-card">
+                      <span>Card setup</span>
+                      <strong>Not required</strong>
+                    </div>
+                    <div className="nexera-summary-card">
+                      <span>Payment mode</span>
+                      <strong>Pay invoice</strong>
+                    </div>
+                    <div className="nexera-summary-card">
+                      <span>Invoices</span>
+                      <strong>{invoices.length}</strong>
+                    </div>
+                    <div className="nexera-summary-card">
+                      <span>Outstanding dues</span>
+                      <strong>{formatCurrency(outstandingTotal)}</strong>
+                    </div>
+                  </div>
+                </article>
+
+                <article className="nexera-wizard-panel">
+                  <div className="nexera-panel-header">
+                    <div>
+                      <div className="nexera-panel-kicker">No card required</div>
+                      <h2 className="nexera-panel-title">Pay after invoice generation</h2>
+                    </div>
+                    <div className="nexera-card-icon">
+                      <ReceiptText size={18} />
+                    </div>
+                  </div>
+
+                  <div className="nexera-console-note">
+                    <ShieldCheck size={16} />
+                    <span>
+                      Pay an invoice in Razorpay Checkout without saving a payment method in Nexera.
+                    </span>
+                  </div>
+                </article>
+
+                <article className="nexera-wizard-panel">
+                  <div className="nexera-panel-header">
+                    <div>
+                      <div className="nexera-panel-kicker">Applications</div>
+                      <h2 className="nexera-panel-title">Billing links</h2>
+                    </div>
+                    <Badge tone="info">{applications.length} app(s)</Badge>
+                  </div>
+
+                  <div className="nexera-billing-app-list">
+                    {applications.length ? (
+                      applications.map((app) => (
+                        <div key={app.appId} className="nexera-billing-app-card">
+                          <div>
+                            <strong>{app.name}</strong>
+                            <p>{app.serviceStopReason === "none" ? app.setupStatus : app.serviceStopReason}</p>
+                          </div>
+                          <Badge tone={serviceTone(app)}>{serviceLabel(app)}</Badge>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="nexera-inline-placeholder">
+                        <Database size={16} />
+                        <span>No applications have been created yet.</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="nexera-panel-actions">
+                    <Button onClick={restoreService} disabled={restoringService} variant="ghost">
+                      {restoringService ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}
+                      Refresh service state
+                    </Button>
+                  </div>
+                </article>
+              </>
+            ) : null}
 
             <article className="nexera-wizard-panel">
               <div className="nexera-panel-header">
                 <div>
                   <div className="nexera-panel-kicker">Billing records</div>
-                  <h2 className="nexera-panel-title">Invoices and usage</h2>
+                  <h2 className="nexera-panel-title">{recoveryOnly ? "Invoices" : "Invoices and usage"}</h2>
                 </div>
                 <Badge tone="info">{invoices.length} invoice(s)</Badge>
               </div>
 
-              <div className="nexera-console-note">
-                <ReceiptText size={16} />
-                <span>
-                  Usage and endpoint counters are aggregated daily. Invoice generation waits for aggregation to finish
-                  for the billed month before issuing rows.
-                </span>
-              </div>
+              {!recoveryOnly ? (
+                <div className="nexera-console-note">
+                  <ReceiptText size={16} />
+                  <span>
+                    Usage and endpoint counters are aggregated daily. Invoice generation waits for aggregation to finish
+                    for the billed month before issuing rows.
+                  </span>
+                </div>
+              ) : null}
 
               {invoices.length ? (
                 <div className="nexera-billing-invoice-list">
@@ -435,7 +467,6 @@ export default function DeveloperBillingPage() {
                               )}
                               Pay now
                             </Button>
-                            <span className="nexera-inline-note">Pay this generated invoice through Razorpay Checkout.</span>
                           </div>
                         ) : null}
                       </div>

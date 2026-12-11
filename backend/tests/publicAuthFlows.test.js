@@ -519,6 +519,55 @@ test("refreshing a test session keeps its usage outside billable MAUs", async ()
   });
 });
 
+test("refresh permits an overdue developer owner session and continues blocking suspended application sessions", async () => {
+  const handler = createAuthFlowHandler({ signingKey: createSigningKey(), calls: [] });
+  const owner = {
+    session_id: 55,
+    public_session_id: "nexera_session_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6",
+    public_user_id: "nexera_dev_2f4c9d8a7b6e41f0a5c3d2e1f9b8a7c6",
+    status: "active",
+    session_status: "active",
+    session_expires_at: new Date(Date.now() + 3_600_000),
+    user_role: "developer",
+    user_id: 3,
+    tenant_id: 3,
+    tenant_status: "active",
+    tenant_account_status: "active",
+    tenant_service_status: "stopped",
+    tenant_service_stop_reason: "billing",
+    billing_status: "suspended",
+    billing_service_stop_reason: "overdue_invoice",
+    app_id: null,
+    tenant_role_id: null,
+  };
+  let stored = owner;
+
+  await withMockPool(async (sql, params) => {
+    if (sql.includes("FROM RefreshTokens rt") && sql.includes("WHERE rt.token_hash = ?")) {
+      return [[stored]];
+    }
+    return handler(sql, params);
+  }, async () => {
+    for (const [overrides, expectedStatus] of [
+      [{}, 200],
+      [{ tenant_account_status: "suspended" }, 403],
+      [{ session_status: "revoked" }, 401],
+      [{ user_role: "tenant_user", user_id: 7, app_id: 42, tenant_role_id: 9 }, 402],
+    ]) {
+      const req = createReq({}, { [COOKIE_NAMES.refresh]: "rt_test_recovery" });
+      const res = createRes();
+      stored = { ...owner, ...overrides };
+      await refresh(req, res, (error) => { throw error; });
+      assert.equal(res.statusCode, expectedStatus, res.body?.error);
+      if (expectedStatus === 200) {
+        const accessCookie = res.cookies.find((cookie) => cookie.name === COOKIE_NAMES.access);
+        assert.ok(accessCookie);
+        assert.equal(jwt.decode(accessCookie.value).aud, resolveAudience());
+      }
+    }
+  });
+});
+
 test("public tenant password login blocks social-only accounts without a password", async () => {
   const application = createApplicationRow();
   const role = createRoleRow();

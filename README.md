@@ -47,6 +47,8 @@ Configure the SMTP host, port, encryption and a verified sender for your own pro
 
 The development runtime runs without billable tenant invoices. For a production deployment with paid billing, set the `BILLING_MINIMUM_MONTHLY_FEE_INR` and `BILLING_MAU_TIER_*` settings to your own published rates and provide your own Razorpay credentials. For a free deployment, leave rates and the base fee at zero. See [billing configuration](backend/services/billingService.js) for the available settings and the invoice calculation.
 
+UPI AutoPay is optional and defaults to off. On an existing instance, run `npm --prefix backend run db:migrate:billing-autopay` with your production database configuration. After verifying support for decoupled UPI pre-debit notices and same-order manual fallback on your Razorpay account, set `NEXERA_BILLING_AUTOPAY_ENABLED=true`. Tenant owners can then opt in under **Profile Settings → AutoPay**.
+
 ## Keynivo
 
 The [mobile guide](mobile/keynivo-app/README.md) covers iOS and Android development builds and the offline vault. Use your own signing identities and, for connected features, set `MOBILE_EXPO_PUBLIC_API_BASE_URL` to your device-reachable HTTPS origin. [Wear OS build instructions](mobile/keynivo-wear-os/README.md) cover the watch companion.

@@ -103,3 +103,15 @@ test("csrf checks skip bearer and mobile requests", () => {
   assert.equal(shouldRequireCsrf(createReq({ body: { platform: "mobile" } })), false);
   assert.equal(shouldRequireCsrf(createReq({ method: "GET" })), false);
 });
+
+test("strict billing CSRF checks still protect cookie-authenticated writes", () => {
+  const middleware = requireCsrfToken({ skipBearerAuthorization: false, skipMobilePlatform: false });
+  const res = createRes();
+  middleware(createReq({
+    cookies: { [COOKIE_NAMES.access]: "session-cookie" },
+    headers: { authorization: "Bearer unrelated-header" },
+    body: { platform: "mobile" },
+  }), res, () => assert.fail("Billing requires a valid CSRF token"));
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.code, "csrf_required");
+});

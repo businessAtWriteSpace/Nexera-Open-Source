@@ -30,7 +30,7 @@ function shouldRequireCsrf(req, options = {}) {
     return false;
   }
 
-  if (hasBearerAuthorization(req)) {
+  if (options.skipBearerAuthorization !== false && hasBearerAuthorization(req)) {
     return false;
   }
 
