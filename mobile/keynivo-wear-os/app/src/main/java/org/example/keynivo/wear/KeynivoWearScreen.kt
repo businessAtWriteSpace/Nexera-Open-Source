@@ -2,9 +2,11 @@ package org.example.keynivo.wear
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,7 @@ import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.flow.first
 
@@ -147,9 +150,10 @@ private fun BoxWithConstraintsScope.StatusPage(
     actions: (@Composable () -> Unit)? = null,
 ) {
     val screenHeight = maxHeight
+    val scrollState = rememberScrollState()
     Column(
         modifier = Modifier.fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(top = screenHeight * .20f, bottom = screenHeight * .12f),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -202,6 +206,14 @@ private fun BoxWithConstraintsScope.StatusPage(
             }
         }
     }
+    WearScrollIndicator(scrollState)
+}
+
+@Composable
+private fun BoxScope.WearScrollIndicator(scrollState: ScrollState) {
+    if (scrollState.viewportSize > 0 && (scrollState.canScrollForward || scrollState.canScrollBackward)) {
+        ScrollIndicator(state = scrollState, modifier = Modifier.align(Alignment.CenterEnd))
+    }
 }
 
 @Composable
@@ -251,56 +263,60 @@ private fun BoxWithConstraintsScope.VaultPages(cards: List<WearCodeCard>) {
             (screenWidth * .83f / (code.length.coerceAtLeast(7) * .62f)).toSp().value.coerceAtMost(44f).sp
         }
 
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(
-                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(top = screenHeight * .20f, bottom = screenHeight * .02f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(.77f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+        val scrollState = rememberScrollState()
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(scrollState)
+                        .padding(top = screenHeight * .20f, bottom = screenHeight * .02f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = card.issuer.ifBlank { stringResource(R.string.wear_authenticator) },
-                            color = Color.White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = card.account,
-                            color = Quiet,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(.77f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = card.issuer.ifBlank { stringResource(R.string.wear_authenticator) },
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = card.account,
+                                color = Quiet,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        CountdownRing(card.secondsRemaining, card.period, color)
                     }
-                    CountdownRing(card.secondsRemaining, card.period, color)
+                    Spacer(Modifier.height(screenHeight * if (compact) .03f else .055f))
+                    Spacer(Modifier.fillMaxWidth(.76f).height(1.dp).background(Surface))
+                    Spacer(Modifier.height(screenHeight * if (compact) .025f else .045f))
+                    val spokenCode = card.code.toList().joinToString(" ")
+                    Text(
+                        text = code,
+                        modifier = Modifier.fillMaxWidth(.89f).clearAndSetSemantics { contentDescription = spokenCode },
+                        color = color,
+                        fontSize = digitsFontSize,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
                 }
-                Spacer(Modifier.height(screenHeight * if (compact) .03f else .055f))
-                Spacer(Modifier.fillMaxWidth(.76f).height(1.dp).background(Surface))
-                Spacer(Modifier.height(screenHeight * if (compact) .025f else .045f))
-                val spokenCode = card.code.toList().joinToString(" ")
-                Text(
-                    text = code,
-                    modifier = Modifier.fillMaxWidth(.89f).clearAndSetSemantics { contentDescription = spokenCode },
-                    color = color,
-                    fontSize = digitsFontSize,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
-            if (cards.size > 1) {
-                Box(Modifier.padding(top = screenHeight * .02f, bottom = screenHeight * .09f)) {
-                    VaultPageIndicator(index, cards.size)
+                if (cards.size > 1) {
+                    Box(Modifier.padding(top = screenHeight * .02f, bottom = screenHeight * .09f)) {
+                        VaultPageIndicator(index, cards.size)
+                    }
                 }
             }
+            WearScrollIndicator(scrollState)
         }
     }
 }
