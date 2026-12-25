@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,17 +13,23 @@ val releaseSigning = listOf(
     "KEYNIVO_WEAR_KEY_PASSWORD",
 ).associateWith { providers.environmentVariable(it).orNull?.takeIf(String::isNotBlank) }
 
+val mobileRelease by lazy {
+    JsonSlurper().parse(rootProject.file("../keynivo-app/release-version.json")) as Map<*, *>
+}
+
 android {
     namespace = "org.example.keynivo.wear"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "org.example.keynivo"
-        minSdk = 30
+        minSdk = 28 // Wear OS 2 watches based on Android 9, including Fossil Gen 5.
         targetSdk = 35
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Wear and phone bundles share a Google Play listing and version codes must be unique.
-        versionCode = providers.gradleProperty("wearVersionCode").orElse("100000001").get().toInt()
-        versionName = providers.gradleProperty("wearVersionName").orElse("1.0.0").get()
+        versionCode = providers.gradleProperty("wearVersionCode").orNull?.toInt()
+            ?: (100_000_000 + (mobileRelease["build"] as Int))
+        versionName = providers.gradleProperty("wearVersionName").orNull ?: mobileRelease["version"] as String
     }
 
     if (releaseSigning.values.any { it != null }) {
@@ -41,6 +49,9 @@ android {
         isShrinkResources = true
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
     }
+
+    // Run the same vault, sync and code-generation tests with Android's own providers.
+    sourceSets.getByName("androidTest").java.srcDir("src/test/java")
 
     buildFeatures {
         compose = true
@@ -67,4 +78,6 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("junit:junit:4.13.2")
 }
